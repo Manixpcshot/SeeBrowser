@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "SeeBrowser",
-  "version": "1.3.0",
+  "version": "2.0.0",
   "identifier": "org.seebrowser.app",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -16,23 +16,25 @@
         "title": "SeeBrowser",
         "width": 1320,
         "height": 850,
-        "minWidth": 820,
-        "minHeight": 520,
+        "minWidth": 720,
+        "minHeight": 480,
         "center": true,
         "resizable": true,
         "decorations": false,
         "transparent": false
       }
     ],
-    "security": { "csp": null }
+    "security": {
+      "csp": null
+    }
   },
   "bundle": {
     "active": true,
     "targets": "all",
     "category": "Utility",
     "copyright": "© 2026 SeeBrowser contributors (MIT)",
-    "shortDescription": "SeeBrowser — fast, customizable open-source web browser built with Rust.",
-    "longDescription": "SeeBrowser is an open-source desktop web browser written in Rust with Tauri. It features a pluggable rendering-engine architecture (the open-source Servo engine via libservo, plus the system Chromium/WebKit WebView), dark mode everywhere, Google & Brave search, tabs, bookmarks, history, downloads, an ad/tracker blocker, and deep appearance customization.",
+    "shortDescription": "SeeBrowser — a calm, beautifully designed, open-source web browser built with Rust.",
+    "longDescription": "SeeBrowser is an open-source desktop web browser written in Rust with Tauri. A TypeScript chrome with a space-based sidebar, a command palette, a Google-connected omnibox and a calm design system; a pluggable rendering-engine architecture (the open-source Servo engine via libservo, plus the system Chromium/WebKit WebView); tabs, bookmarks, history, downloads, an ad/tracker blocker and deep customization.",
     "publisher": "SeeBrowser",
     "icon": [
       "icons/32x32.png",
@@ -42,13 +44,24 @@
       "icons/icon.ico"
     ],
     "windows": {
-      "webviewInstallMode": { "type": "downloadBootstrapper" },
-      "nsis": { "installMode": "perMachine", "displayLanguageSelector": false }
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "perMachine",
+        "displayLanguageSelector": false
+      }
     },
-    "macOS": { "minimumSystemVersion": "10.15" },
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    },
     "linux": {
-      "deb": { "section": "web" },
-      "appimage": { "bundleMediaFramework": false }
+      "deb": {
+        "section": "web"
+      },
+      "appimage": {
+        "bundleMediaFramework": false
+      }
     }
   }
 }

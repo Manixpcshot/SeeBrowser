@@ -1,7 +1,10 @@
 import { defineConfig } from "vite";
 
-// Vite config tuned for Tauri (fixed port, no clearing of Rust logs) and for
-// running the browser UI in "demo mode" inside a normal web browser.
+// Vite is used for two things:
+//   1. `npm run tauri dev`  → the chrome UI of the desktop app (Tauri webview)
+//   2. `npm run dev`        → the same UI in a normal browser ("web demo":
+//      tabs become iframes, storage becomes localStorage) so the design can be
+//      reviewed and the app can be hosted as a live demo.
 export default defineConfig({
   clearScreen: false,
   server: {
@@ -17,5 +20,8 @@ export default defineConfig({
     target: "es2021",
     minify: "esbuild",
     sourcemap: false,
+    // Fonts are referenced from CSS; keep them as files (no inlining) so the
+    // browser only downloads the unicode subsets it actually needs.
+    assetsInlineLimit: 4096,
   },
 });

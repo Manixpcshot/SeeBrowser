@@ -1,5 +1,66 @@
 # Changelog
 
+## v2.0.0 — «آرام و روشن» · rebuilt from the ground up
+
+A full rebuild of the browser chrome: new architecture, new design system and a
+real Google Search integration. The Rust/Tauri core (native webviews, IPC
+surface, portable store, Servo engine layer) is unchanged — see
+[docs/AUDIT.md](docs/AUDIT.md) for the audit that drove every decision.
+
+**Architecture**
+- The 1,172-line `main.ts` monolith is gone. The UI is now 29 focused modules:
+  `lib/` (bus, dom, host, state, store, i18n, search, util, types), `ui/`
+  (sidebar, toolbar, omnibox, palette, menus, modal, popover, webview, wall,
+  findbar, toast) and `pages/` (newtab, settings, history, bookmarks,
+  downloads, about, shortcuts).
+- `state.tabs` is the single source of truth. Operations publish typed events
+  (`tabs · tab · active · settings · spaces · overlay`) and `ui/webview.ts`
+  reconciles them onto the native views.
+- Native webviews are now created **lazily** (only the tab you actually open) —
+  restoring a 20-tab session no longer allocates 20 webviews.
+
+**Google Search**
+- Live autocomplete from Google over JSONP (no proxy, no CORS), cached, with a
+  2.5 s timeout and a DuckDuckGo fallback; local suggestions (open tabs,
+  bookmarks, history) always available.
+- Google is the default engine, with a four-colour wordmark, the “G” glyph, an
+  engine chip in the omnibox, engine cards in settings and a palette command.
+- New tab page: 56 px Google field with live suggestions and “I'm feeling
+  lucky”, 8 shortcuts in one row, recent pages, greeting and clock.
+
+**Design**
+- Complete token system (surfaces, text, lines, accent + accent-rgb, radii,
+  shadows, motion) with 6 accent colours, dark/light themes and
+  comfortable/compact density.
+- Vazirmatn + Inter variable fonts **bundled** (no CDN, works offline); real
+  RTL via logical properties; new icons for every action.
+- Vertical sidebar with **Spaces**, pinned tabs, drag-to-reorder, and a rounded
+  content panel; the window controls stay in the physical top-right corner.
+
+**New features**
+- Command palette (`Ctrl/⌘+K`) with actions, tabs, history, bookmarks, spaces,
+  engine switching and web search.
+- Spaces (per-space tab sets) with emoji + colour, rename/delete, move-to-space.
+- Site popover (security, blocked count, zoom, copy/open external), blocker
+  menu, find bar, toasts, window-controls, private tabs, session restore.
+
+**Fixes**
+- New-tab clock timer no longer leaks on every re-render.
+- “Force dark mode” is now opt-in (it breaks images and `position: fixed`).
+- Omnibox shows a short URL while idle and the full URL on focus (no focus race).
+- Closing a tab — or turning it into an internal page — closes its webview,
+  so no orphaned native views remain.
+- Store schema v2 with default merging, caps for bookmarks/history/downloads and
+  a debounced write; sessions now remember the space.
+- Accessibility: `role="tab"`/`aria-selected`, global `:focus-visible`,
+  reduced-motion support, better contrast, Escape/outside-click for every
+  floating surface.
+
+**Quality**
+- `npm run build` = `tsc --noEmit` + `vite build`.
+- `npm run smoke`: a real headless smoke test (esbuild bundle + JSDOM, 45 checks).
+- New `web.yml` workflow runs type-check, build and smoke on every push/PR.
+
 ## v1.3.0 — 2026-10-28
 
 Chrome-refresh UI + fixes:

@@ -5,12 +5,15 @@
     "moduleResolution": "bundler",
     "lib": ["ES2021", "DOM", "DOM.Iterable"],
     "strict": true,
+    "noImplicitOverride": true,
     "noUnusedLocals": false,
     "noUnusedParameters": false,
+    "noFallthroughCasesInSwitch": true,
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
     "isolatedModules": true,
-    "outDir": "dist"
+    "outDir": "dist",
+    "types": []
   },
   "include": ["src", "vite.config.ts"]
 }

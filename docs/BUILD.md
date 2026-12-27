@@ -18,6 +18,29 @@ npm run tauri dev        # full app with hot-reload
 npm run dev              # browser UI only, in "web demo" mode (iframe tabs)
 ```
 
+### Scripts
+
+| Script | What it does |
+|---|---|
+| `npm run dev` | Vite on `0.0.0.0:5173`, demo host (iframe tabs, `localStorage`) |
+| `npm run build` | `tsc --noEmit` **and** `vite build` → `dist/` |
+| `npm run preview` | serve the production bundle |
+| `npm run smoke` | headless smoke test: esbuild bundle of `src/main.ts` + JSDOM, 20 assertions |
+| `npm run tauri …` | Tauri CLI (`dev`, `build`, `icon`) |
+
+Fonts are **bundled** (`@fontsource-variable/vazirmatn`, `@fontsource-variable/inter`) — no
+network access is required at runtime and nothing is loaded from a CDN.
+
+### Source layout
+
+```
+src/lib/    state model, store, host bridge, i18n, search, DOM helpers
+src/ui/     sidebar, toolbar, omnibox, palette, menus, popover, modal, webview, …
+src/pages/  new tab, settings, history, bookmarks, downloads, about, shortcuts
+src/styles/ base tokens, chrome, pages, overlays
+```
+Architecture and design rules: [AUDIT.md](AUDIT.md), [DESIGN.md](DESIGN.md).
+
 The web-demo mode (plain `npm run dev`) is handy for UI work: the same
 chrome UI runs in any browser; tabs use iframes and storage uses
 localStorage. Some sites refuse iframe embedding there — the desktop app
@@ -41,11 +64,12 @@ Releases are fully automated by GitHub Actions:
 
 ```bash
 # bump version in package.json + src-tauri/Cargo.toml + src-tauri/tauri.conf.json, then:
-git tag v1.0.0
-git push origin v1.0.0
+git tag v2.0.0
+git push origin v2.0.0
 ```
 
-`.github/workflows/release.yml` builds all three platforms and publishes a
+`.github/workflows/web.yml` (type-check + build + smoke, no Rust needed) runs on
+every push/PR as a first line of defence. `.github/workflows/release.yml` builds all three platforms and publishes a
 GitHub Release with the installers. Every push also runs
 `.github/workflows/build.yml`, whose artifacts can be downloaded from the
 run page. The website (`website/`) deploys to GitHub Pages via
