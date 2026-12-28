@@ -62,23 +62,40 @@ jobs:
           tagName: ${{ inputs.tag || github.ref_name }}
           releaseName: "SeeBrowser ${{ inputs.tag || github.ref_name }}"
           releaseBody: |
-            ## SeeBrowser — مرورگر وب اوپن‌سورس با Rust
+            ## SeeBrowser ${{ inputs.tag || github.ref_name }} — «آرام و روشن»
 
-            **دانلود:**
+            بازسازی کامل مرورگر: پوستهٔ رابط از صفر، طراحی تازه و اتصال واقعی به **Google**.
+            هستهٔ Rust (وب‌ویوی نیتیو برای هر تب، ذخیره‌سازی JSON اتمیک، حالت پرتابل، لایهٔ موتور) همان
+            هستهٔ محکمی است که از قبل داشتیم. فهرست کامل تغییرات: `CHANGELOG.md` · بازبینی نسخهٔ قبلی
+            و تصمیم‌های این نسخه: `docs/AUDIT.md`.
+
+            ### ✨ تازه در ۲.۰
+            - 🔎 **جستجو با Google** — پیشنهاد زندهٔ گوگل (JSONP، بدون سرور میانی)، چیپ موتور در نوار نشانی،
+              کادر ۵۶px در تب جدید، «حس شانس» و آیکون سایت‌ها از سرویس گوگل
+            - ▦ **نوار کنار با فضاها** — تب‌های عمودی، سنجاق‌کردن، درگ برای جابه‌جایی و گروه‌بندی در فضاها
+            - ⌘ **پالت فرمان** با `Ctrl/⌘+K` — فرمان‌ها، تب‌ها، تاریخچه، نشانک‌ها و جستجوی وب
+            - 🎨 **طراحی توکن‌محور** — ۶ رنگ تأکیدی، تیره/روشن، دو تراکم، فونت‌های وزیرمتن + Inter به‌صورت
+              بسته‌بندی‌شده (بدون CDN) و RTL واقعی
+            - ⚡ **وب‌ویوی تنبل** — بازگرداندن ۲۰ تب فقط یک وب‌ویو می‌سازد؛ دیگر شاهد مصرف رم بی‌دلیل نیستید
+            - 🛡 مسدودکنندهٔ تبلیغ/ردیاب با شمارندهٔ هر صفحه، تب خصوصی، نوار یافتن، و حالت تیرهٔ اجباری **اختیاری**
+
+            ### ⬇️ دانلود
             - 🪟 **Windows (نصبی):** فایل `SeeBrowser_*_x64-setup.exe` را نصب کنید (یا `.msi`)
-            - 🎒 **Windows (پرتابل، بدون نصب):** فایل `SeeBrowser_*_x64-portable.zip` را باز کنید و `SeeBrowser.exe` را اجرا کنید — همهٔ داده‌ها کنار خود برنامه در پوشهٔ `data` می‌ماند
+            - 🎒 **Windows (پرتابل، بدون نصب):** `SeeBrowser_*_x64-portable.zip` را باز کنید و `SeeBrowser.exe`
+              را اجرا کنید — همهٔ داده‌ها کنار برنامه در پوشهٔ `data` می‌ماند
             - 🍎 **macOS:** فایل `.dmg`
-            - 🐧 **Linux:** فایل `.AppImage` (همهٔ توزیع‌ها)، `.deb`، `.rpm` یا نسخهٔ پرتابل `.tar.gz`
+            - 🐧 **Linux:** `.AppImage` (همهٔ توزیع‌ها)، `.deb`، `.rpm` یا نسخهٔ پرتابل `.tar.gz`
             - 🌐 **وب‌سایت:** فایل `SeeBrowser-website.zip` را روی هر هاست استاتیکی آپلود کنید
 
-            **Download:**
-            - 🪟 **Windows (installer):** `SeeBrowser_*_x64-setup.exe` (or the `.msi`)
-            - 🎒 **Windows (portable, no install):** unzip `SeeBrowser_*_x64-portable.zip` and run `SeeBrowser.exe` — all data stays in a `data/` folder next to the exe
-            - 🍎 **macOS:** the `.dmg`
-            - 🐧 **Linux:** `.AppImage`, `.deb`, `.rpm`, or the portable `.tar.gz`
-            - 🌐 **Website:** upload `SeeBrowser-website.zip` to any static host
+            ---
 
-            Built with Rust + Tauri. Rendering engines: Chromium/WebKit WebView (default) + Servo (libservo, experimental — see docs/SERVO.md).
+            **English.** SeeBrowser 2.0 is a from-scratch rebuild of the browser chrome: a space-based
+            vertical sidebar, a command palette (`Ctrl/⌘+K`), a token-based design system with bundled
+            Vazirmatn + Inter and first-class RTL, lazily created native webviews, and a real
+            **Google Search** integration (live JSONP autocomplete, engine chip, favicon service).
+            Downloads: Windows installer or portable zip, macOS dmg, Linux AppImage/deb/rpm/tar.gz.
+            Built with Rust + Tauri; rendering engines: Chromium/WebKit WebView (default) + Servo
+            (experimental — see `docs/SERVO.md`).
           releaseDraft: false
           prerelease: false
 
