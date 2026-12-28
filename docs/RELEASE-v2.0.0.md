@@ -15,13 +15,18 @@
 - 🛡 مسدودکنندهٔ تبلیغ/ردیاب با شمارندهٔ هر صفحه، تب خصوصی، نوار یافتن، حالت تیرهٔ اجباری اختیاری
 - 🧪 **کیفیت** — `tsc + vite build`، تست دود ۴۵ مرحله‌ای (JSDOM) و CI تازهٔ وب
 
-### 📦 فایل‌های این نسخه
+### ⬇️ دانلود
 
-- `Source code (zip)` / `Source code (tar.gz)` — سورس‌کد کامل (خودکار توسط گیت‌هاب)
-- `SeeBrowser-website.zip` — سایت معرفی، آمادهٔ آپلود روی هر هاست استاتیک
+- 🪟 **Windows 10/11 (x64):** `SeeBrowser_2.0.0_x64-setup.exe` (نصاب) یا `SeeBrowser_2.0.0_x64_en-US.msi`
+- 🎒 **Windows پرتابل (بدون نصب):** `SeeBrowser_2.0.0_x64-portable.zip` — باز کنید و `SeeBrowser.exe` را اجرا کنید؛
+  همهٔ داده‌ها کنار برنامه در پوشهٔ `data` می‌ماند
+- 🐧 **Linux:** `SeeBrowser_2.0.0_amd64.AppImage` (همهٔ توزیع‌ها) · `…_amd64.deb` · `…-1.x86_64.rpm` ·
+  نسخهٔ پرتابل `…_linux-portable.tar.gz`
+- 🍎 **macOS:** فایل `.dmg` (این ردیف به‌محض پایان job مک به همین صفحه اضافه می‌شود)
+- 🌐 **وب‌سایت:** `SeeBrowser-website.zip` — آمادهٔ آپلود روی هر هاست استاتیک
+- 📄 **سورس‌کد:** `Source code (zip)` / `Source code (tar.gz)`
 
-> نصب‌کننده‌های دسکتاپ (Windows `exe/msi` + پرتابل، macOS `dmg`، Linux `AppImage/deb/rpm` + پرتابل)
-> توسط `.github/workflows/release.yml` ساخته و به همین صفحه اضافه می‌شوند.
+> نیازمندی ویندوز: WebView2 Runtime (روی ویندوز ۱۱ و نسخه‌های به‌روز ویندوز ۱۰ از پیش نصب است).
 
 ---
 
