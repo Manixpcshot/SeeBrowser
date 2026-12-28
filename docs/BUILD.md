@@ -68,6 +68,11 @@ git tag v2.0.0
 git push origin v2.0.0
 ```
 
+Releases need the workflow token to be allowed to write: **Settings → Actions →
+General → Workflow permissions → “Read and write permissions”**. Without it the
+`Build & publish release` step stops with *“Resource not accessible by
+integration”* (it cannot create the release or upload assets).
+
 `.github/workflows/web.yml` (type-check + build + smoke, no Rust needed) runs on
 every push/PR as a first line of defence. `.github/workflows/release.yml` builds all three platforms and publishes a
 GitHub Release with the installers. Every push also runs
