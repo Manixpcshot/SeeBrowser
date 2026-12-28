@@ -5,7 +5,7 @@
 | Tool | Version | Notes |
 |---|---|---|
 | Rust | stable (via [rustup](https://rustup.rs)) | `rustup default stable` |
-| Node.js | 20+ | includes npm |
+| Node.js | 22.22+ | required by the smoke test (jsdom 31) |
 | Windows only | MSVC Build Tools + WebView2 Runtime | WebView2 ships with Windows 11 / Edge; the SeeBrowser installer bootstraps it if missing |
 | Linux only | `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf` | `sudo apt install …` |
 | macOS only | Xcode Command Line Tools | `xcode-select --install` |

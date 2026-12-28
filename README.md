@@ -75,7 +75,7 @@ src/                       پوستهٔ رابط (TypeScript، از صفر با�
 
 ## 🛠️ بیلد از روی سورس‌کد
 
-پیش‌نیاز: [Rust](https://rustup.rs) (stable) و Node.js 20+ — در لینوکس همچنین
+پیش‌نیاز: [Rust](https://rustup.rs) (stable) و Node.js 22+ — در لینوکس همچنین
 `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf`.
 
 ```bash
