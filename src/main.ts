@@ -213,6 +213,8 @@ function runShortcut(id: string): void {
       goForward();
       break;
     case "palette":
+    case "search-tabs":
+      // Cmd/Ctrl+Shift+A from the native menu lands here too.
       openPalette();
       break;
     case "toggle-theme": {
