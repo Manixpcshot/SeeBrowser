@@ -1,7 +1,7 @@
 {
   "name": "seebrowser",
   "private": true,
-  "version": "2.1.1",
+  "version": "2.2.0",
   "description": "SeeBrowser — a calm, beautiful, open-source web browser built with Rust + Tauri, wired to Google Search.",
   "type": "module",
   "scripts": {
@@ -13,7 +13,9 @@
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2.0.0"
+    "@tauri-apps/api": "^2.0.0",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1"
   },
   "devDependencies": {
     "@fontsource-variable/inter": "^6.0.1",

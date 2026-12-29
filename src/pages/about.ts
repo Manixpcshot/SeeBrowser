@@ -5,8 +5,10 @@ import { t } from "../lib/i18n";
 import { escapeHtml } from "../lib/util";
 import { openTab } from "../lib/state";
 import { hostDiagnostics } from "../ui/webview";
+import { isTauriHost } from "../lib/host";
+import { checkForUpdate, installUpdate, updateState } from "../lib/updater";
 
-const CURRENT_VERSION = "2.1.1";
+const CURRENT_VERSION = "2.2.0";
 const RELEASES_API = "https://api.github.com/repos/Manixpcshot/SeeBrowser/releases/latest";
 
 function compareVersions(a: string, b: string): number {
@@ -20,7 +22,7 @@ function compareVersions(a: string, b: string): number {
 }
 
 /** Newest published tag, or null when GitHub can't be reached. */
-async function checkForUpdate(): Promise<string | null> {
+async function githubLatestTag(): Promise<string | null> {
   try {
     const response = await fetch(RELEASES_API, {
       headers: { Accept: "application/vnd.github+json" },
@@ -100,7 +102,7 @@ export async function renderAbout(root: HTMLElement): Promise<void> {
     <div class="set-card" id="about-updates">
       <div class="set-card-h">${icon("sparkles")}<span>${escapeHtml(t("updates"))}</span></div>
       <div class="kv"><span class="k">${escapeHtml(t("updateMode"))}</span><span class="v">${escapeHtml(
-        t("updateManual"),
+        isTauriHost ? t("updateAutoOn") : t("updateManual"),
       )}</span></div>
       <div class="kv"><span class="k">${escapeHtml(t("installedVersion"))}</span><span class="v">${escapeHtml(
         info?.version ?? CURRENT_VERSION,
@@ -124,9 +126,32 @@ export async function renderAbout(root: HTMLElement): Promise<void> {
   const status = root.querySelector<HTMLElement>("#about-update-status");
   updateButton?.addEventListener("click", () => {
     if (!status) return;
+    if (isTauriHost) {
+      // Desktop: ask the signed update endpoint, then install in place.
+      updateButton.setAttribute("disabled", "");
+      status.textContent = t("checkingUpdates");
+      void checkForUpdate()
+        .then((info) => {
+          if (info) {
+            status.innerHTML = `${escapeHtml(t("updateAvailable", { version: info.version }))} <button class="link-btn" id="about-install">${escapeHtml(
+              t("updateInstall"),
+            )}</button>`;
+            status.querySelector("#about-install")?.addEventListener("click", () => {
+              status.textContent = t("updateDownloading", { percent: "0" });
+              void installUpdate();
+            });
+          } else if (updateState.error && updateState.error !== "updater-unavailable") {
+            status.textContent = updateState.error;
+          } else {
+            status.textContent = t("updateLatest", { version: CURRENT_VERSION });
+          }
+        })
+        .finally(() => updateButton.removeAttribute("disabled"));
+      return;
+    }
     updateButton.setAttribute("disabled", "");
     status.textContent = t("checkingUpdates");
-    void checkForUpdate()
+    void githubLatestTag()
       .then((latest) => {
         if (!latest) status.textContent = t("updateUnknown");
         else if (latest === CURRENT_VERSION || compareVersions(latest, CURRENT_VERSION) <= 0)

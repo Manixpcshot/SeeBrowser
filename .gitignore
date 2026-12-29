@@ -12,3 +12,7 @@ src-tauri/gen/schemas/
 .env
 .env.*
 !.env.example
+
+# updater signing keys — never commit
+.secrets/
+*.key

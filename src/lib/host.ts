@@ -412,3 +412,5 @@ class DemoHost implements BrowserHost {
 
 export const host: BrowserHost = isTauri ? new TauriHost() : new DemoHost();
 export const isDemo = host.kind === "demo";
+/** True inside the Tauri desktop app (native webviews, updater, window controls). */
+export const isTauriHost = isTauri;

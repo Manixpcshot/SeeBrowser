@@ -18,6 +18,7 @@ import { modKey } from "../lib/util";
 import { openMenu, type MenuEntry } from "./menus";
 import { mountOmnibox, relabelOmnibox } from "./omnibox";
 import { openPalette } from "./palette";
+import { installUpdate, updateState } from "../lib/updater";
 
 let backButton: HTMLButtonElement;
 let forwardButton: HTMLButtonElement;
@@ -27,6 +28,7 @@ let shieldButton: HTMLButtonElement;
 let menuButton: HTMLButtonElement;
 let paletteButton: HTMLButtonElement;
 let loadBar: HTMLElement | null;
+let updateChip: HTMLButtonElement | null;
 
 export function mountToolbar(container: HTMLElement): void {
   container.innerHTML = `
@@ -37,6 +39,7 @@ export function mountToolbar(container: HTMLElement): void {
       <button class="icon-btn" id="tb-home" title="${t("home")}">${icon("home")}</button>
     </div>
     <div id="tb-omni" style="display:contents"></div>
+    <button class="update-chip" id="tb-update" hidden></button>
     ${isDemo ? `<button class="demo-chip" id="tb-demo" title="${t("demoChipTitle")}">${t("demoChip")}</button>` : ""}
     <button class="icon-btn" id="tb-shield" title="${t("adBlock")}">${icon("shield")}<span class="badge" hidden>0</span></button>
     <button class="icon-btn" id="tb-palette" title="${t("paletteTitle")}">${icon("sparkles")}</button>
@@ -52,6 +55,12 @@ export function mountToolbar(container: HTMLElement): void {
   menuButton = $("#tb-menu", container) as HTMLButtonElement;
   paletteButton = $("#tb-palette", container) as HTMLButtonElement;
   loadBar = $("#tb-load", container);
+  updateChip = $("#tb-update", container) as HTMLButtonElement | null;
+  updateChip?.addEventListener("click", () => {
+    if (updateState.phase === "available") void installUpdate().catch(() => {});
+    else openTab("see://about");
+  });
+  bus.on("update", syncUpdate);
 
   // Back/forward use the "real" chevrons that mirror the writing direction.
   backButton.innerHTML = icon("arrow-left", "flip");
@@ -90,6 +99,28 @@ function sync(): void {
   }
   shieldButton.classList.toggle("is-on", store.settings.adBlock);
   loadBar?.classList.toggle("is-on", !!tab?.loading);
+  syncUpdate();
+}
+
+/** The "Update 2.2.0" chip: idle → hidden, available → install, else progress. */
+function syncUpdate(): void {
+  if (!updateChip) return;
+  const { phase, info, progress } = updateState;
+  const show = phase === "available" || phase === "downloading" || phase === "ready";
+  updateChip.hidden = !show;
+  if (!show) return;
+  if (phase === "downloading") {
+    updateChip.textContent = t("updateDownloading", { percent: String(Math.round(progress * 100)) });
+    updateChip.disabled = true;
+    updateChip.title = t("updateDownloading", { percent: String(Math.round(progress * 100)) });
+  } else if (phase === "ready") {
+    updateChip.textContent = t("updateRestart");
+    updateChip.disabled = true;
+  } else {
+    updateChip.textContent = t("updateChip", { version: info?.version ?? "" });
+    updateChip.disabled = false;
+    updateChip.title = t("updateChipTitle");
+  }
 }
 
 function openShieldMenu(): void {

@@ -28,6 +28,10 @@ jobs:
     runs-on: ${{ matrix.platform }}
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
+      # Signed updates: with these two secrets present the bundler also emits
+      # `latest.json` + `*.sig` and tauri-action attaches them to the release.
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -53,6 +57,21 @@ jobs:
 
       - name: Install frontend dependencies
         run: npm ci
+
+      # Only turn on updater artifacts when a signing key is configured —
+      # the bundler refuses to build them unsigned.
+      - name: Enable signed updater artifacts
+        if: env.TAURI_SIGNING_PRIVATE_KEY != ''
+        run: |
+          node -e "
+            const fs = require('fs');
+            const p = 'src-tauri/tauri.conf.json';
+            const c = JSON.parse(fs.readFileSync(p, 'utf8'));
+            c.bundle = c.bundle || {};
+            c.bundle.createUpdaterArtifacts = true;
+            fs.writeFileSync(p, JSON.stringify(c, null, 2) + '\n');
+          "
+          echo "updater artifacts: on"
 
       - name: Build & publish release
         uses: tauri-apps/tauri-action@v0

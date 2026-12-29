@@ -1,5 +1,22 @@
 # Changelog
 
+## v2.2.0 — signed auto-update
+
+- **In-app updates (Tauri updater).** The desktop app checks
+  `releases/latest/download/latest.json` about 4 s after boot; when a newer
+  signed build exists a chip appears in the toolbar (`Update 2.2.0`). One click
+  downloads it, verifies the signature, installs and relaunches. Nothing runs in
+  the background when you are up to date, and the browser demo never installs.
+- `see://about → Updates` now reports the mode (“On — signed builds install
+  themselves”), the installed version and a live status, with a
+  *Download & install* action when an update is waiting.
+- Bundling is signed only when `TAURI_SIGNING_PRIVATE_KEY` is configured
+  (`createUpdaterArtifacts` is enabled by the workflow, not hard-coded), so
+  releases keep building before the key exists. Setup steps: `docs/BUILD.md`.
+- New Rust plugins: `tauri-plugin-updater`, `tauri-plugin-process`; capability
+  scopes `updater:default` + `process:default` on the chrome window only.
+- Version 2.2.0.
+
 ## v2.1.1 — desktop troubleshooting
 
 - **A tab that cannot create its native view now says so.** The page area shows

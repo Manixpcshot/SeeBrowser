@@ -35,6 +35,7 @@ import { renderPage } from "./pages/router";
 import { closeFind, findOpen, toggleFind } from "./ui/findbar";
 import { closeMenu } from "./ui/menus";
 import { focusOmnibox, relabelOmnibox } from "./ui/omnibox";
+import { autoCheckForUpdates } from "./lib/updater";
 import { closePalette, openPalette, paletteOpen } from "./ui/palette";
 import { closeAllPopovers, wirePopoverDismissal } from "./ui/popover";
 import { mountSidebar } from "./ui/sidebar";
@@ -532,6 +533,7 @@ async function boot(): Promise<void> {
 
   wireKeyboard();
   saveSession();
+  autoCheckForUpdates();
 
   requestAnimationFrame(() => {
     bootDone = true;

@@ -12,6 +12,8 @@ export interface BusEvents {
   spaces: void;
   /** an overlay (menu, palette, modal) opened or closed */
   overlay: boolean;
+  /** the in-app updater changed phase (idle/checking/available/downloading/error) */
+  update: void;
 }
 
 type Handler<T> = (value: T) => void;

@@ -90,6 +90,9 @@ fn install_shortcut_menu(app: &tauri::App) {
 pub fn run() {
     tauri::Builder::default()
         .manage(tabs::TabManager::default())
+        // Signed, in-app updates: check → download → install → relaunch.
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .on_menu_event(|app, event| {
             let id = event.id().as_ref();
             let _ = app.emit(

@@ -898,3 +898,31 @@ html.sidebar-hidden .page-ghost {
     opacity: 0.5;
   }
 }
+
+/* "Update 2.2.0" chip — only visible when a signed update is waiting. */
+.update-chip {
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  margin-inline-end: 2px;
+  border-radius: var(--r-full);
+  color: #06201c;
+  background: linear-gradient(180deg, var(--accent), #17b3a0);
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter var(--dur-1) var(--ease), transform var(--dur-1) var(--ease);
+}
+.update-chip:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+.update-chip[disabled] {
+  cursor: default;
+  opacity: 0.7;
+  transform: none;
+}
+.update-chip[hidden] {
+  display: none;
+}

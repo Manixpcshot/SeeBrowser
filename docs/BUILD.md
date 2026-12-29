@@ -82,50 +82,47 @@ run page. The website (`website/`) deploys to GitHub Pages via
 
 ## Auto-update
 
-**Status: not enabled.** The build has no updater plugin, no signing key and no
-update endpoint, so a SeeBrowser install never downloads or replaces itself on
-its own. What exists today is a *manual* check: **see://about → Check for
-updates** asks the GitHub API for the newest release and links to it.
+SeeBrowser ships the signed-update pipeline of Tauri 2 (`tauri-plugin-updater` +
+`tauri-plugin-process`). Behaviour:
 
-Enabling real (silent, signed) auto-update takes four steps — note that (3) and
-(4) are what make it safe, because an updater without a signature is a remote
-code-execution hole:
+- ~4 s after boot the desktop app asks
+  `https://github.com/Manixpcshot/SeeBrowser/releases/latest/download/latest.json`.
+  If a newer **signed** build exists, a chip appears in the toolbar
+  (`Update 2.2.0`); one click downloads it, verifies the signature, installs
+  and relaunches. Nothing happens when you are up to date.
+- `see://about → Check for updates` runs the same check on demand and shows the
+  result; in the browser demo it falls back to comparing with the newest GitHub
+  release (no install).
+- The public key lives in `tauri.conf.json → plugins.updater.pubkey`; the
+  private half never enters the repository.
 
-1. Dependencies
-   ```toml
-   # src-tauri/Cargo.toml
-   tauri-plugin-updater = "2"
-   ```
-   ```ts
-   // src-tauri/src/lib.rs — inside the builder chain
-   .plugin(tauri_plugin_updater::Builder::new().build())
-   ```
-   `npm i @tauri-apps/plugin-updater`
-2. `tauri.conf.json`
-   ```json
-   "bundle": { "createUpdaterArtifacts": true },
-   "plugins": {
-     "updater": {
-       "endpoints": [
-         "https://github.com/Manixpcshot/SeeBrowser/releases/latest/download/latest.json"
-       ],
-       "pubkey": "<contents of the .pub file from step 3>"
-     }
-   }
-   ```
-3. Generate a signing key **on your machine** (never commit the private half):
+### One-time setup (maintainer)
+
+1. Generate a key pair **once** (keep the private half safe — losing it means
+   no further updates can be signed):
+
    ```bash
-   npm run tauri signer generate -- -w ~/.seebrowser.key
+   npm run tauri signer generate -w ~/.seebrowser/updater.key
    ```
-4. Add the private key to the repository secrets so the release workflow can
-   sign artifacts: `TAURI_SIGNING_PRIVATE_KEY` (+ `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`).
-   Then the release workflow produces `latest.json` and signed `.sig` files, and
-   the UI only needs a small “update available → install & restart” banner that
-   calls `update()` from `@tauri-apps/plugin-updater`.
 
-Until (3) and (4) exist, `createUpdaterArtifacts` would make release builds fail
-(the bundler refuses to build updater artifacts without a key), which is why it
-is deliberately off.
+   The matching public key is already committed; regenerate and replace
+   `plugins.updater.pubkey` only if you rotate the key.
+2. Add the private key to the repository so CI can sign builds:
+   **Settings → Secrets and variables → Actions → New repository secret**
+   - `TAURI_SIGNING_PRIVATE_KEY` — contents of `~/.seebrowser/updater.key`
+   - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` — only if you set a password
+3. That's it. `.github/workflows/release.yml` turns on
+   `bundle.createUpdaterArtifacts` only when the secret exists (the bundler
+   refuses to build updater artifacts unsigned), so releases keep working
+   before and after this step; signed `latest.json` + `*.sig` files are attached
+   to every release automatically from then on.
+
+### Caveats
+
+- Only the **NSIS** (`.exe`) and **AppImage** builds self-update; MSI, `.deb`
+  and `.rpm` installs must be replaced by downloading the new package.
+- The updater endpoint must be reachable over HTTPS; the app never accepts an
+  update whose signature does not match `pubkey`.
 
 ## Icons
 
