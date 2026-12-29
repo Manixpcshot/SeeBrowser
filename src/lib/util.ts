@@ -33,6 +33,16 @@ export function internalPageOf(url: string): string {
   return url.replace(INTERNAL_SCHEME, "").split(/[/?#]/)[0] || "newtab";
 }
 
+const SEARCH_HOSTS = ["google.", "bing.com", "duckduckgo.com", "search.brave.com", "brave.com"];
+
+/** The query of a search-results URL, or null when it isn't one. */
+export function searchUrlQuery(url: string): string | null {
+  const host = hostOf(url);
+  if (!host || !SEARCH_HOSTS.some((h) => host === h.replace(/\.$/, "") || host.includes(h))) return null;
+  const query = searchQueryOf(url);
+  return query ? query : null;
+}
+
 export function searchQueryOf(url: string): string {
   try {
     return new URL(url).searchParams.get("q") ?? "";

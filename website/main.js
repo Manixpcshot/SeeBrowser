@@ -1,7 +1,7 @@
 // SeeBrowser website: FA/EN toggle + live download links from GitHub Releases.
 (function () {
   const REPO = "Manixpcshot/SeeBrowser";
-  let lang = localStorage.getItem("see-lang") || "fa";
+  let lang = localStorage.getItem("see-lang") || "en";
 
   function applyLang() {
     document.documentElement.lang = lang;

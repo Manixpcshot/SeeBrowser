@@ -91,10 +91,24 @@ export const FORCE_DARK_CSS = `
   }
 `;
 
+export function defaultSpeedDial(lang: "fa" | "en"): { title: string; url: string }[] {
+  const fa = lang === "fa";
+  return [
+    { title: "Google", url: "https://www.google.com" },
+    { title: fa ? "یوتیوب" : "YouTube", url: "https://www.youtube.com" },
+    { title: "GitHub", url: "https://github.com" },
+    { title: fa ? "ویکی‌پدیا" : "Wikipedia", url: fa ? "https://fa.wikipedia.org" : "https://en.wikipedia.org" },
+    { title: "Gmail", url: "https://mail.google.com" },
+    { title: fa ? "اخبار" : "News", url: "https://news.google.com" },
+    { title: fa ? "ترجمه" : "Translate", url: "https://translate.google.com" },
+    { title: fa ? "نقشه" : "Maps", url: "https://maps.google.com" },
+  ];
+}
+
 export const DEFAULT_SETTINGS: Settings = {
   theme: "dark",
   accent: "#2dd4bf",
-  language: "fa",
+  language: "en",
   searchEngine: "google",
   suggestions: true,
   homepage: "see://newtab",
@@ -108,21 +122,12 @@ export const DEFAULT_SETTINGS: Settings = {
   userAgent: "default",
   defaultZoom: 1,
   customCss: "",
-  speedDial: [
-    { title: "Google", url: "https://www.google.com" },
-    { title: "یوتیوب", url: "https://www.youtube.com" },
-    { title: "GitHub", url: "https://github.com" },
-    { title: "ویکی‌پدیا", url: "https://fa.wikipedia.org" },
-    { title: "Gmail", url: "https://mail.google.com" },
-    { title: "خبرگزاری‌ها", url: "https://news.google.com" },
-    { title: "ترجمه", url: "https://translate.google.com" },
-    { title: "نقشه", url: "https://maps.google.com" },
-  ],
+  speedDial: defaultSpeedDial("en"),
   clock24: true,
   openLinksInNewTab: false,
 };
 
-export function defaultSpaces(lang: "fa" | "en" = "fa"): Space[] {
+export function defaultSpaces(lang: "fa" | "en" = "en"): Space[] {
   const fa = lang === "fa";
   return [
     { id: "personal", name: fa ? "شخصی" : "Personal", emoji: "🌿", color: "#2dd4bf" },
@@ -130,7 +135,10 @@ export function defaultSpaces(lang: "fa" | "en" = "fa"): Space[] {
   ];
 }
 
-export const DEFAULT_SPACES: Space[] = defaultSpaces("fa");
+export const DEFAULT_SPACES: Space[] = defaultSpaces("en");
+
+/** Bumped when the stored shape (or its defaults) changes. */
+const SCHEMA = 3;
 
 interface Persisted {
   schema?: number;
@@ -164,8 +172,18 @@ class Store {
 
     // Settings are merged so an older store automatically gains new keys.
     this.settings = { ...DEFAULT_SETTINGS, ...(raw.settings ?? {}) };
-    if (!Array.isArray(this.settings.speedDial)) this.settings.speedDial = [...DEFAULT_SETTINGS.speedDial];
     if (!ACCENTS.some((a) => a.hex === this.settings.accent)) this.settings.accent = DEFAULT_SETTINGS.accent;
+
+    // schema < 3 shipped Persian-first defaults. English is the primary UI
+    // language now, so a legacy store that never had an explicit choice is
+    // switched over once (and its default speed dial is re-labelled).
+    if ((raw.schema ?? 0) < SCHEMA && !this.settings.languagePinned) {
+      this.settings.language = DEFAULT_SETTINGS.language;
+      if (!Array.isArray(raw.settings?.speedDial)) this.settings.speedDial = defaultSpeedDial(this.settings.language);
+    }
+    if (!Array.isArray(this.settings.speedDial) || !this.settings.speedDial.length) {
+      this.settings.speedDial = defaultSpeedDial(this.settings.language);
+    }
 
     if (Array.isArray(raw.spaces) && raw.spaces.length) this.spaces = raw.spaces;
     else this.spaces = defaultSpaces(this.settings.language);
@@ -183,7 +201,7 @@ class Store {
     const write = () => {
       void host
         .writeStore({
-          schema: 2,
+          schema: SCHEMA,
           settings: this.settings,
           spaces: this.spaces,
           activeSpace: this.activeSpace,

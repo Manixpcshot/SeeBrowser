@@ -6,7 +6,7 @@ import { host } from "./host";
 import { FORCE_DARK_CSS, SEARCH_ENGINES, UA_STRINGS, store } from "./store";
 import { t } from "./i18n";
 import type { InternalPage, Tab, TabEvent, TabOptions } from "./types";
-import { hostOf, internalPageOf, isInternal, normalizeUrl, prettyUrl, uid } from "./util";
+import { hostOf, internalPageOf, isInternal, normalizeUrl, prettyUrl, searchUrlQuery, uid } from "./util";
 
 export interface OpenTabOptions {
   activate?: boolean;
@@ -278,7 +278,8 @@ export function navigate(tab: Tab | undefined, raw: string): void {
   const wasInternal = tab.kind === "internal";
   tab.kind = "web";
   tab.url = url;
-  tab.title = prettyUrl(url) || url;
+  // Show the search phrase (not the raw google.com URL) while the page loads.
+  tab.title = searchUrlQuery(url) ?? (prettyUrl(url) || url);
   tab.loading = true;
   tab.blocked = 0;
   if (!tab.isPrivate) store.addHistory(url, tab.title);

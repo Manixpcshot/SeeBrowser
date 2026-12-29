@@ -50,7 +50,7 @@ export function googleSuggest(query: string, lang: Lang): Promise<string[]> {
       resolve(out.length ? remember(key, out) : out);
     };
 
-    const timer = window.setTimeout(() => finish([]), 2500);
+    const timer = window.setTimeout(() => finish([]), 1200);
     win.google = win.google ?? {};
     win.google.ac = win.google.ac ?? {};
     win.google.ac.h = (data: unknown) => finish(parseGoogleSuggest(data));
@@ -71,7 +71,7 @@ export function googleSuggest(query: string, lang: Lang): Promise<string[]> {
 async function duckSuggest(query: string): Promise<string[]> {
   try {
     const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 2200);
+    const timer = window.setTimeout(() => controller.abort(), 1200);
     const res = await fetch(`https://duckduckgo.com/ac/?q=${encodeURIComponent(query)}&type=list`, {
       signal: controller.signal,
     });

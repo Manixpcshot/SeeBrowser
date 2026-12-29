@@ -1,11 +1,17 @@
 <!doctype html>
-<html lang="fa" dir="rtl" data-theme="dark">
+<html lang="en" dir="ltr" data-theme="dark" data-lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#0d111a" />
     <title>SeeBrowser</title>
+    <meta name="description" content="SeeBrowser — a calm, open-source web browser built with Rust, wired to Google Search." />
+    <!-- Warm up the search endpoints while the chrome boots. -->
+    <link rel="preconnect" href="https://www.google.com" />
+    <link rel="dns-prefetch" href="https://www.google.com" />
+    <link rel="dns-prefetch" href="https://suggestqueries.google.com" />
+    <link rel="dns-prefetch" href="https://www.google.com/s2" />
     <link
       rel="icon"
       type="image/svg+xml"

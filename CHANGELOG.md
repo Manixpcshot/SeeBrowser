@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased — English-first + faster feedback
+
+- **English is the primary UI language now.** `DEFAULT_SETTINGS.language` is
+  `en`, the shell boots as `lang="en" dir="ltr"`, and the default speed dial is
+  generated per language (`defaultSpeedDial`). Persian remains a first-class
+  option with full RTL — switching it in Settings pins the choice
+  (`settings.languagePinned`). Legacy stores (schema < 3) are migrated once, so
+  an old profile no longer starts half-Persian.
+- **Search feels immediate.** The tab title shows the search phrase instead of
+  `google.com`, a fine indeterminate progress line runs under the toolbar while
+  the page loads, and a calm placeholder (favicon + destination + shimmer) fills
+  the page slot while the native view is still being created.
+- **Suggestions no longer stall.** The Google JSONP round-trip times out after
+  1.2 s (was 2.5 s) and the DuckDuckGo fallback aborts at 1.2 s (was 2.2 s), so
+  the list never sits on a spinner.
+- **No more invisible-hallucination surprises in the browser demo:** a `Demo`
+  chip in the toolbar explains that window buttons (minimise/maximise/close), a
+  native view per tab and real Google results only exist in the desktop build.
+- **Fewer native round-trips while a page loads:** the view reconciler now
+  remembers the last visibility/size it pushed, so a page that keeps firing
+  `loading`/`title` events no longer sends one IPC call per open tab per event.
+- The marketing site now defaults to English too.
+
 ## v2.0.0 — «آرام و روشن» · rebuilt from the ground up
 
 A full rebuild of the browser chrome: new architecture, new design system and a
@@ -58,7 +81,7 @@ surface, portable store, Servo engine layer) is unchanged — see
 
 **Quality**
 - `npm run build` = `tsc --noEmit` + `vite build`.
-- `npm run smoke`: a real headless smoke test (esbuild bundle + JSDOM, 45 checks).
+- `npm run smoke`: a real headless smoke test (esbuild bundle + JSDOM, 46 checks).
 - New `web.yml` workflow runs type-check, build and smoke on every push/PR.
 
 ## v1.3.0 — 2026-10-28

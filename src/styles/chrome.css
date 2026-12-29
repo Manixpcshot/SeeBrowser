@@ -811,3 +811,90 @@ html.sidebar-hidden .page-ghost {
     box-shadow: none;
   }
 }
+
+/* ------------------------- loading affordances ------------------------- */
+/* A fine indeterminate line under the toolbar: the first thing you see after
+   pressing Enter, before the page has painted anything. */
+.load-bar {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -1px;
+  block-size: 2px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-2) var(--ease);
+}
+.load-bar.is-on {
+  opacity: 1;
+}
+.load-bar > span {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 40%;
+  transform: translateX(-110%);
+  background: linear-gradient(90deg, transparent, rgb(var(--accent-rgb) / 0.9), transparent);
+  animation: see-slide 1.15s linear infinite;
+}
+@keyframes see-slide {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+
+/* The page placeholder also covers "the native view is still being created" */
+.page-ghost.is-loading .ghost-url {
+  opacity: 0.6;
+}
+.page-ghost .ghost-bar {
+  inline-size: 148px;
+  block-size: 3px;
+  border-radius: var(--r-full);
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.07);
+  margin-block-start: 6px;
+}
+.page-ghost .ghost-bar > span {
+  display: block;
+  block-size: 100%;
+  inline-size: 45%;
+  border-radius: inherit;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: see-slide 1.1s linear infinite;
+}
+
+/* Honest "this is the web demo" flag, shown only in the browser build */
+.demo-chip {
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 9px;
+  margin-inline-end: 2px;
+  border-radius: var(--r-full);
+  color: var(--accent);
+  background: rgb(var(--accent-rgb) / 0.12);
+  border: 1px solid rgb(var(--accent-rgb) / 0.32);
+  cursor: pointer;
+  transition: background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+}
+.demo-chip:hover {
+  background: rgb(var(--accent-rgb) / 0.2);
+  border-color: rgb(var(--accent-rgb) / 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .load-bar > span,
+  .page-ghost .ghost-bar > span {
+    animation: none;
+    transform: none;
+    inline-size: 100%;
+    opacity: 0.5;
+  }
+}

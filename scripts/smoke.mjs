@@ -160,7 +160,8 @@ document.dispatchEvent(new window.CustomEvent("see:toggle-theme"));
 check("theme toggles", await until(() => document.documentElement.dataset.theme !== themeBefore));
 
 // --- language switch ------------------------------------------------------
-check("persian UI by default", document.documentElement.dir === "rtl", document.documentElement.dir);
+check("english UI by default", document.documentElement.dir === "ltr", document.documentElement.dir);
+check("english strings are translated", /Search|Settings|New tab/.test(document.body.textContent || ""));
 
 // --- settings: accent + language -----------------------------------------
 type("#omni-input", "see://settings");
@@ -177,16 +178,16 @@ check(
 
 const langSelect = document.querySelector("#set-language");
 if (langSelect) {
-  langSelect.value = "en";
+  langSelect.value = "fa";
   langSelect.dispatchEvent(new window.Event("change", { bubbles: true }));
 }
-check("language switch flips direction", await until(() => document.documentElement.dir === "ltr"));
+check("language switch flips direction", await until(() => document.documentElement.dir === "rtl"));
 const langBack = document.querySelector("#set-language");
 if (langBack) {
-  langBack.value = "fa";
+  langBack.value = "en";
   langBack.dispatchEvent(new window.Event("change", { bubbles: true }));
 }
-await until(() => document.documentElement.dir === "rtl");
+await until(() => document.documentElement.dir === "ltr");
 
 // --- spaces ---------------------------------------------------------------
 const spaceButtons = [...document.querySelectorAll("[data-space]")];

@@ -4,16 +4,20 @@
 // tab disappears, hidden while an overlay covers the page area, and kept in
 // sync with the size of the page slot.
 import { bus } from "../lib/bus";
+import { t } from "../lib/i18n";
 import { favicon } from "../lib/dom";
 import { host } from "../lib/host";
 import { FORCE_DARK_CSS, store } from "../lib/store";
 import { activeTab, state, tabOptions } from "../lib/state";
-import { escapeHtml } from "../lib/util";
+import { escapeHtml, prettyUrl } from "../lib/util";
 import type { Bounds, Tab } from "../lib/types";
 import { layersOpen } from "./layers";
 
 const created = new Set<string>();
 const creating = new Set<string>();
+/** Last values pushed to the native side, so we never repeat a no-op IPC call. */
+const lastVisible = new Map<string, boolean>();
+const lastBounds = new Map<string, string>();
 let anchor: HTMLElement | null = null;
 let ghost: HTMLElement | null = null;
 let raf = 0;
@@ -60,6 +64,8 @@ async function sync(): Promise<void> {
     const tab = state.tabs.find((item) => item.id === id);
     if (!tab || tab.kind !== "web") {
       created.delete(id);
+      lastVisible.delete(id);
+      lastBounds.delete(id);
       if (tab) tab.created = false;
       void host.close(id).catch(() => {});
     }
@@ -67,15 +73,17 @@ async function sync(): Promise<void> {
 
   const active = activeTab();
   if (!active || active.kind !== "web") {
-    for (const id of created) void host.setVisible(id, false).catch(() => {});
+    for (const id of created) setVisible(id, false);
     renderGhost(null);
     return;
   }
 
-  // 2. lazily create the native view for the active tab
+  // 2. lazily create the native view for the active tab. Creating a WebView2 /
+  //    WKWebView takes a moment, so show the address we are opening right away.
   if (!created.has(active.id) && !creating.has(active.id)) {
     creating.add(active.id);
     const urlAtCreation = active.url;
+    renderGhost(active, "loading");
     try {
       await host.createTab(active.id, urlAtCreation, contentBounds(), tabOptions(active));
       created.add(active.id);
@@ -98,22 +106,40 @@ async function sync(): Promise<void> {
 
   // 3. visibility + bounds
   const overlay = layersOpen();
-  for (const id of created) void host.setVisible(id, id === active.id && !overlay).catch(() => {});
-  if (created.has(active.id)) void host.setBounds(active.id, contentBounds()).catch(() => {});
+  for (const id of created) setVisible(id, id === active.id && !overlay);
+  if (created.has(active.id)) setBounds(active.id, contentBounds());
 
-  // 4. a calm placeholder while a menu/palette covers a native view
-  renderGhost(overlay && created.has(active.id) ? active : null);
+  // 4. a calm placeholder while a native view is missing or covered by a layer
+  const pending = !created.has(active.id);
+  if (pending) renderGhost(active, "loading");
+  else renderGhost(overlay ? active : null, "overlay");
 }
 
-function renderGhost(tab: Tab | null): void {
+function setVisible(id: string, visible: boolean): void {
+  if (lastVisible.get(id) === visible) return;
+  lastVisible.set(id, visible);
+  void host.setVisible(id, visible).catch(() => {});
+}
+
+function setBounds(id: string, bounds: Bounds): void {
+  const key = `${bounds.x},${bounds.y},${bounds.width},${bounds.height}`;
+  if (lastBounds.get(id) === key) return;
+  lastBounds.set(id, key);
+  void host.setBounds(id, bounds).catch(() => {});
+}
+
+function renderGhost(tab: Tab | null, mode: "loading" | "overlay" = "overlay"): void {
   if (!ghost) return;
   if (!tab) {
     ghost.classList.add("is-hidden");
     return;
   }
+  const loading = mode === "loading";
   ghost.innerHTML = `
     ${favicon(tab.url, tab.title, "ghost-fav")}
     <div class="ghost-title">${escapeHtml(tab.title || tab.url)}</div>
-    <div class="ghost-url">${escapeHtml(tab.url)}</div>`;
+    <div class="ghost-url">${escapeHtml(prettyUrl(tab.url))}</div>
+    ${loading ? `<div class="ghost-bar" role="progressbar" aria-label="${escapeHtml(t("loading"))}"><span></span></div>` : ""}`;
+  ghost.classList.toggle("is-loading", loading);
   ghost.classList.remove("is-hidden");
 }

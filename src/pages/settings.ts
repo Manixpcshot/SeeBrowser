@@ -305,6 +305,7 @@ export async function renderSettings(root: HTMLElement): Promise<void> {
   });
   root.querySelector("#set-language")?.addEventListener("change", (event) => {
     store.settings.language = (event.target as HTMLSelectElement).value as Settings["language"];
+    store.settings.languagePinned = true;
     i18n.setLang(store.settings.language);
     commit(true);
   });

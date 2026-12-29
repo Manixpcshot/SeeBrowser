@@ -12,6 +12,8 @@ export interface Settings {
   theme: ThemeMode;
   accent: string;
   language: Lang;
+  /** true once the user picked a language themselves (2.1+ stores). */
+  languagePinned?: boolean;
   searchEngine: SearchEngineId;
   suggestions: boolean;
   homepage: string;

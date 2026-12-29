@@ -249,6 +249,10 @@ const fa = {
   aboutLinks: "پیوندها",
   portableBadge: "نسخهٔ پرتابل",
   demoBadge: "دموی وب",
+  demoChip: "دمو",
+  demoChipTitle:
+    "این نسخهٔ وب است: دکمه‌های پنجره (کوچک‌کردن/بستن)، وب‌ویوی جدا برای هر تب و نتایج واقعی گوگل فقط در نسخهٔ دسکتاپ وجود دارند.",
+  demoChipHint: "چرا دکمه‌های پنجره نیست؟",
   openSource: "اوپن‌سورس با پروانهٔ MIT",
   madeWith: "ساخته‌شده با Rust، Tauri و TypeScript",
 
@@ -529,6 +533,10 @@ const en: Dict = {
   aboutLinks: "Links",
   portableBadge: "Portable",
   demoBadge: "Web demo",
+  demoChip: "Demo",
+  demoChipTitle:
+    "This is the web demo: window buttons (minimise/close), a separate native view per tab and real Google results only exist in the desktop build.",
+  demoChipHint: "Why no window buttons?",
   openSource: "Open source, MIT licensed",
   madeWith: "Made with Rust, Tauri and TypeScript",
 

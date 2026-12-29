@@ -6,7 +6,7 @@
 // back to iframes and storage to localStorage, so the design and flows stay
 // testable — and the app can be shown online.
 import type { Bounds, EngineInfo, TabEvent, TabOptions } from "./types";
-import { hostOf } from "./util";
+import { hostOf, searchUrlQuery } from "./util";
 import { wallMarkup } from "../ui/wall";
 import { icon } from "./dom";
 import { t } from "./i18n";
@@ -341,7 +341,8 @@ class DemoHost implements BrowserHost {
 
     this.emit({ label: label(id), type: "navigate", url, canGoBack: canBack, canGoForward: canForward });
     if (loading) this.emit({ label: label(id), type: "loading", url });
-    this.emit({ label: label(id), type: "title", title: host || url });
+    // Show the search phrase (or the host) until the page reports its own title.
+    this.emit({ label: label(id), type: "title", title: searchUrlQuery(url) ?? (host || url) });
 
     const blocked = refusesFraming(url) && !page.forced.has(url);
     page.wrap.innerHTML = `

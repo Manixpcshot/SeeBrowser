@@ -1,7 +1,7 @@
 // The top toolbar: navigation, the omnibox, the blocker badge and the menu.
 import { bus } from "../lib/bus";
 import { $, icon } from "../lib/dom";
-import { host } from "../lib/host";
+import { host, isDemo } from "../lib/host";
 import { t } from "../lib/i18n";
 import { store } from "../lib/store";
 import {
@@ -26,6 +26,7 @@ let homeButton: HTMLButtonElement;
 let shieldButton: HTMLButtonElement;
 let menuButton: HTMLButtonElement;
 let paletteButton: HTMLButtonElement;
+let loadBar: HTMLElement | null;
 
 export function mountToolbar(container: HTMLElement): void {
   container.innerHTML = `
@@ -36,9 +37,11 @@ export function mountToolbar(container: HTMLElement): void {
       <button class="icon-btn" id="tb-home" title="${t("home")}">${icon("home")}</button>
     </div>
     <div id="tb-omni" style="display:contents"></div>
+    ${isDemo ? `<button class="demo-chip" id="tb-demo" title="${t("demoChipTitle")}">${t("demoChip")}</button>` : ""}
     <button class="icon-btn" id="tb-shield" title="${t("adBlock")}">${icon("shield")}<span class="badge" hidden>0</span></button>
     <button class="icon-btn" id="tb-palette" title="${t("paletteTitle")}">${icon("sparkles")}</button>
-    <button class="icon-btn" id="tb-menu" title="${t("menu")}">${icon("dots-v")}</button>`;
+    <button class="icon-btn" id="tb-menu" title="${t("menu")}">${icon("dots-v")}</button>
+    <div class="load-bar" id="tb-load" aria-hidden="true"><span></span></div>`;
 
   mountOmnibox($("#tb-omni", container) as HTMLElement);
   backButton = $("#tb-back", container) as HTMLButtonElement;
@@ -48,6 +51,7 @@ export function mountToolbar(container: HTMLElement): void {
   shieldButton = $("#tb-shield", container) as HTMLButtonElement;
   menuButton = $("#tb-menu", container) as HTMLButtonElement;
   paletteButton = $("#tb-palette", container) as HTMLButtonElement;
+  loadBar = $("#tb-load", container);
 
   // Back/forward use the "real" chevrons that mirror the writing direction.
   backButton.innerHTML = icon("arrow-left", "flip");
@@ -60,6 +64,7 @@ export function mountToolbar(container: HTMLElement): void {
   shieldButton.addEventListener("click", openShieldMenu);
   menuButton.addEventListener("click", openMainMenu);
   paletteButton.addEventListener("click", openPalette);
+  $("#tb-demo", container)?.addEventListener("click", () => openTab("see://about"));
 
   bus.on("tab", sync);
   bus.on("active", sync);
@@ -84,6 +89,7 @@ function sync(): void {
     badge.textContent = String(blocked);
   }
   shieldButton.classList.toggle("is-on", store.settings.adBlock);
+  loadBar?.classList.toggle("is-on", !!tab?.loading);
 }
 
 function openShieldMenu(): void {
