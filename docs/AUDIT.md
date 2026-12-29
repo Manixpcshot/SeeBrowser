@@ -236,7 +236,7 @@ src/
 ### ۴.۶ کیفیت
 
 - `npm run build` = `tsc --noEmit` + `vite build` (type-check مستقل، جدا از ساخت).
-- `npm run smoke` = تست دود واقعی: بسته‌بندی با esbuild و اجرا در **JSDOM**؛ **46 بررسی**
+- `npm run smoke` = تست دود واقعی: بسته‌بندی با esbuild و اجرا در **JSDOM**؛ **47 بررسی**
   (بوت، تب، باز کردن/بستن با میان‌بر، فضاها، تب خصوصی، نشانک، بازکردن تمام صفحه‌های داخلی،
   پالت، منو، نوار نشانی، جستجوی گوگل، تغییر رنگ تأکیدی و زبان، و صفر خطای کنسول).
 - workflow تازهٔ `.github/workflows/web.yml` برای type-check + build + smoke روی هر push/PR.
