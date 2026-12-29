@@ -403,6 +403,54 @@ function restoreSession(): void {
   openTab("see://newtab");
 }
 
+/* ---------------------------- error surface ---------------------------- */
+
+let bootDone = false;
+let fatalShown = false;
+
+/**
+ * Turns a silent black window ("it just doesn't work") into a readable card
+ * with the message, a reload button and a copy button.
+ */
+function showFatal(error: unknown, phase: "startup" | "runtime" = "startup"): void {
+  const detail =
+    error instanceof Error ? `${error.name}: ${error.message}\n${error.stack ?? ""}` : String(error);
+  console.error(`[seebrowser] ${phase} error`, error);
+  if (phase === "runtime" || fatalShown) {
+    if (bootDone) return;
+  }
+  if (fatalShown) return;
+  fatalShown = true;
+  document.getElementById("boot")?.classList.add("is-done");
+  const shell = document.createElement("div");
+  shell.className = "fatal";
+  shell.innerHTML = `
+    <div class="fatal-card" role="alert">
+      <div class="fatal-title">${t("fatalTitle")}</div>
+      <p class="fatal-sub">${t("fatalSub")}</p>
+      <pre class="fatal-pre" dir="ltr"></pre>
+      <div class="fatal-actions">
+        <button class="btn primary" id="fatal-reload">${t("reload")}</button>
+        <button class="btn" id="fatal-copy">${t("fatalCopy")}</button>
+        <button class="btn ghost" id="fatal-dismiss">${t("close")}</button>
+      </div>
+    </div>`;
+  const pre = shell.querySelector(".fatal-pre");
+  if (pre) pre.textContent = detail.slice(0, 2000);
+  document.body.appendChild(shell);
+  shell.querySelector("#fatal-reload")?.addEventListener("click", () => location.reload());
+  shell.querySelector("#fatal-copy")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget as HTMLElement;
+    const { copyText } = await import("./lib/util");
+    await copyText(detail);
+    button.textContent = t("fatalCopied");
+  });
+  shell.querySelector("#fatal-dismiss")?.addEventListener("click", () => shell.remove());
+}
+
+window.addEventListener("error", (event) => showFatal(event.error ?? event.message, "runtime"));
+window.addEventListener("unhandledrejection", (event) => showFatal(event.reason, "runtime"));
+
 /* -------------------------------- boot -------------------------------- */
 
 async function boot(): Promise<void> {
@@ -454,9 +502,10 @@ async function boot(): Promise<void> {
   saveSession();
 
   requestAnimationFrame(() => {
+    bootDone = true;
     document.getElementById("boot")?.classList.add("is-done");
     window.setTimeout(() => document.getElementById("boot")?.remove(), 600);
   });
 }
 
-void boot();
+void boot().catch((error: unknown) => showFatal(error, "startup"));

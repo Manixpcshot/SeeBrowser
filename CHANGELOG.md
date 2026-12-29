@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — English-first + faster feedback
+## v2.1.0 — English-first, faster feedback, visible failures
 
 - **English is the primary UI language now.** `DEFAULT_SETTINGS.language` is
   `en`, the shell boots as `lang="en" dir="ltr"`, and the default speed dial is
@@ -22,6 +22,13 @@
   remembers the last visibility/size it pushed, so a page that keeps firing
   `loading`/`title` events no longer sends one IPC call per open tab per event.
 - The marketing site now defaults to English too.
+- **Failures are visible now.** If the shell throws before the boot splash
+  finishes, SeeBrowser shows a card with the error, a Reload button and a
+  “copy details” button instead of a silent black window; later errors are
+  logged without interrupting the session.
+- **About → Check for updates** compares the running build with the newest
+  GitHub release and links to it. (This is a manual check — there is no silent
+  self-update yet; see “Auto-update” in docs/BUILD.md.)
 
 ## v2.0.0 — «آرام و روشن» · rebuilt from the ground up
 
@@ -81,7 +88,7 @@ surface, portable store, Servo engine layer) is unchanged — see
 
 **Quality**
 - `npm run build` = `tsc --noEmit` + `vite build`.
-- `npm run smoke`: a real headless smoke test (esbuild bundle + JSDOM, 46 checks).
+- `npm run smoke`: a real headless smoke test (esbuild bundle + JSDOM, 47 checks).
 - New `web.yml` workflow runs type-check, build and smoke on every push/PR.
 
 ## v1.3.0 — 2026-10-28

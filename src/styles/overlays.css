@@ -566,3 +566,56 @@
 .si-actions .btn {
   flex: 1;
 }
+
+/* ------------------------- fatal error surface ------------------------- */
+/* Shown only when the app fails before it finished booting: no more silent
+   black windows. */
+.fatal {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(4 6 11 / 0.82);
+  backdrop-filter: blur(6px);
+}
+.fatal-card {
+  inline-size: min(560px, 100%);
+  padding: 22px;
+  border-radius: var(--r-lg);
+  background: var(--bg-2);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--shadow-3);
+}
+.fatal-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-0);
+  margin-block-end: 6px;
+}
+.fatal-sub {
+  font-size: 12.5px;
+  color: var(--text-2);
+  margin: 0 0 12px;
+}
+.fatal-pre {
+  max-block-size: 34vh;
+  overflow: auto;
+  margin: 0 0 14px;
+  padding: 12px;
+  border-radius: var(--r-sm);
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+  font-family: "SFMono-Regular", ui-monospace, monospace;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--text-1);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.fatal-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}

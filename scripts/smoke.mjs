@@ -273,6 +273,14 @@ await until(() => !document.documentElement.classList.contains("sidebar-hidden")
 
 click("#side-brand");
 check("brand opens see://about", await until(() => !!document.querySelector(".about-mark")));
+click("#about-update");
+check(
+  "about page offers a manual update check",
+  await until(() => {
+    const status = document.querySelector("#about-update-status")?.textContent ?? "";
+    return status.trim().length > 0 && status.trim() !== "—";
+  }),
+);
 click("#tb-menu");
 check("toolbar menu opens", await until(() => !!document.querySelector(".menu .menu-item, .menu button")));
 key(document, "Escape");
