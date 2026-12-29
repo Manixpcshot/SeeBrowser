@@ -64,6 +64,8 @@ export interface Tab {
   canFwd: boolean;
   zoom: number;
   blocked: number;
+  /** Set when the native view for this tab could not be created. */
+  error?: string;
   /** demo mode only: the current address of the embedded frame */
   depth?: number;
 }

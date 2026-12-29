@@ -4,8 +4,9 @@ import { host, isDemo } from "../lib/host";
 import { t } from "../lib/i18n";
 import { escapeHtml } from "../lib/util";
 import { openTab } from "../lib/state";
+import { hostDiagnostics } from "../ui/webview";
 
-const CURRENT_VERSION = "2.1.0";
+const CURRENT_VERSION = "2.1.1";
 const RELEASES_API = "https://api.github.com/repos/Manixpcshot/SeeBrowser/releases/latest";
 
 function compareVersions(a: string, b: string): number {
@@ -34,6 +35,7 @@ async function checkForUpdate(): Promise<string | null> {
 
 export async function renderAbout(root: HTMLElement): Promise<void> {
   const info = await host.engineInfo().catch(() => null);
+  const diag = hostDiagnostics();
 
   root.innerHTML = `
   <div class="pg">
@@ -73,6 +75,25 @@ export async function renderAbout(root: HTMLElement): Promise<void> {
       )}</span></div>
       <div class="kv"><span class="k">${escapeHtml(t("version"))}</span><span class="v">${escapeHtml(
         info?.version ?? CURRENT_VERSION,
+      )}</span></div>
+    </div>
+
+    <div class="set-card" id="about-diagnostics">
+      <div class="set-card-h">${icon("alert")}<span>${escapeHtml(t("diagnostics"))}</span></div>
+      <div class="kv"><span class="k">${escapeHtml(t("host"))}</span><span class="v">${escapeHtml(
+        host.kind,
+      )}</span></div>
+      <div class="kv"><span class="k">${escapeHtml(t("viewport"))}</span><span class="v">${escapeHtml(
+        `${window.innerWidth}×${window.innerHeight} @${window.devicePixelRatio || 1}x`,
+      )}</span></div>
+      <div class="kv"><span class="k">${escapeHtml(t("pageArea"))}</span><span class="v">${escapeHtml(
+        diag.anchor ? `${diag.anchor.width}×${diag.anchor.height} +${diag.anchor.x}+${diag.anchor.y}` : t("none"),
+      )}</span></div>
+      <div class="kv"><span class="k">${escapeHtml(t("openViews"))}</span><span class="v">${escapeHtml(
+        String(diag.views.length),
+      )}</span></div>
+      <div class="kv"><span class="k">${escapeHtml(t("lastError"))}</span><span class="v">${escapeHtml(
+        diag.lastError || t("none"),
       )}</span></div>
     </div>
 

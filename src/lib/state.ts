@@ -259,6 +259,7 @@ export function activateIndex(position: number): void {
 export function navigate(tab: Tab | undefined, raw: string): void {
   if (!tab) return;
   const url = resolveUrl(raw);
+  tab.error = undefined;
 
   if (isInternal(url)) {
     const page = internalPageOfUrl(url);

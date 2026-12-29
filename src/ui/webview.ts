@@ -18,6 +18,24 @@ const creating = new Set<string>();
 /** Last values pushed to the native side, so we never repeat a no-op IPC call. */
 const lastVisible = new Map<string, boolean>();
 const lastBounds = new Map<string, string>();
+/** Last native error, shown on see://about → Diagnostics. */
+let lastError = "";
+
+export interface HostDiagnostics {
+  views: string[];
+  creating: string[];
+  lastError: string;
+  anchor: Bounds | null;
+}
+
+export function hostDiagnostics(): HostDiagnostics {
+  return {
+    views: Array.from(created),
+    creating: Array.from(creating),
+    lastError,
+    anchor: anchor ? contentBounds() : null,
+  };
+}
 let anchor: HTMLElement | null = null;
 let ghost: HTMLElement | null = null;
 let raf = 0;
@@ -80,12 +98,25 @@ async function sync(): Promise<void> {
 
   // 2. lazily create the native view for the active tab. Creating a WebView2 /
   //    WKWebView takes a moment, so show the address we are opening right away.
-  if (!created.has(active.id) && !creating.has(active.id)) {
+  if (!created.has(active.id) && !creating.has(active.id) && !active.error) {
     creating.add(active.id);
     const urlAtCreation = active.url;
     renderGhost(active, "loading");
     try {
-      await host.createTab(active.id, urlAtCreation, contentBounds(), tabOptions(active));
+      // A WebView2/WKWebView can refuse to be created right after startup
+      // (window not ready yet), so give it two goes before reporting.
+      let attempt = 0;
+      for (;;) {
+        try {
+          await host.createTab(active.id, urlAtCreation, contentBounds(), tabOptions(active));
+          break;
+        } catch (error) {
+          attempt += 1;
+          if (attempt >= 3) throw error;
+          await new Promise((resolve) => window.setTimeout(resolve, 350 * attempt));
+        }
+      }
+      active.error = undefined;
       created.add(active.id);
       active.created = true;
       if (active.url !== urlAtCreation) await host.navigate(active.id, active.url).catch(() => {});
@@ -96,7 +127,10 @@ async function sync(): Promise<void> {
       if (settings.customCss) void host.applyStyle(active.id, "custom", settings.customCss).catch(() => {});
       bus.emit("tab", active.id);
     } catch (error) {
-      console.warn("[webview] create failed", error);
+      const message = error instanceof Error ? error.message : String(error);
+      lastError = message;
+      console.error("[webview] create failed", error);
+      active.error = message;
       active.loading = false;
       bus.emit("tab", active.id);
     } finally {
@@ -111,8 +145,9 @@ async function sync(): Promise<void> {
 
   // 4. a calm placeholder while a native view is missing or covered by a layer
   const pending = !created.has(active.id);
-  if (pending) renderGhost(active, "loading");
-  else renderGhost(overlay ? active : null, "overlay");
+  if (pending && !active.error) renderGhost(active, "loading");
+  else if (!pending) renderGhost(overlay ? active : null, "overlay");
+  else renderGhost(null);
 }
 
 function setVisible(id: string, visible: boolean): void {

@@ -87,6 +87,36 @@ function updatePage(): void {
     internal.classList.add("is-hidden");
     return;
   }
+  if (tab.kind === "web" && tab.error) {
+    // The native view could not be created: never leave an empty rectangle.
+    internal.classList.remove("is-hidden");
+    const key = `error:${tab.id}:${tab.error}`;
+    if (key !== renderedPageKey) {
+      renderedPageKey = key;
+      internal.innerHTML = `
+        <div class="pg">
+          <div class="tab-error">
+            <div class="tab-error-mark">${icon("alert")}</div>
+            <h1 class="pg-title">${t("tabErrorTitle")}</h1>
+            <p class="pg-sub">${t("tabErrorText")}</p>
+            <pre class="fatal-pre" dir="ltr">${tab.error}</pre>
+            <div class="fatal-actions">
+              <button class="btn primary" id="err-retry">${t("retry")}</button>
+              <button class="btn" id="err-external">${t("openExternal")}</button>
+              <button class="btn ghost" id="err-about">${t("diagnostics")}</button>
+            </div>
+          </div>
+        </div>`;
+      internal.querySelector("#err-retry")?.addEventListener("click", () => {
+        tab.error = undefined;
+        bus.emit("tab", tab.id);
+      });
+      internal.querySelector("#err-external")?.addEventListener("click", () => void host.openExternal(tab.url));
+      internal.querySelector("#err-about")?.addEventListener("click", () => openTab("see://about"));
+    }
+    document.title = "SeeBrowser";
+    return;
+  }
   if (tab.kind === "internal") {
     internal.classList.remove("is-hidden");
     const key = `${tab.id}:${tab.page}:${i18n.lang}`;

@@ -825,3 +825,31 @@ html[data-theme="light"] .nt-private {
   border-radius: 50%;
   flex: none;
 }
+
+/* A tab whose native view could not be created explains itself. */
+.tab-error {
+  max-inline-size: 620px;
+  margin: 8vh auto;
+  text-align: center;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+.tab-error-mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  color: #f2b23c;
+  background: rgb(242 178 60 / 0.12);
+  border: 1px solid rgb(242 178 60 / 0.3);
+}
+.tab-error .fatal-pre {
+  inline-size: 100%;
+  text-align: start;
+  margin-block: 4px 8px;
+}
+.tab-error .fatal-actions {
+  justify-content: center;
+}

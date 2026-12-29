@@ -1,5 +1,20 @@
 # Changelog
 
+## v2.1.1 — desktop troubleshooting
+
+- **A tab that cannot create its native view now says so.** The page area shows
+  the exact error, a *Try again* button, *Open in system browser* and a link to
+  diagnostics — never an empty rectangle. View creation is retried three times
+  (350 ms / 700 ms backoff) before giving up.
+- **see://about → Diagnostics** shows host kind, window size + DPI, the page-area
+  rectangle, the number of open native views and the last host error, so a
+  “pages don't load” report pins down bounds vs. IPC vs. engine in one screenshot.
+- `engine_info` now serialises camelCase (`servoAvailable`/`servoNote`), so About
+  finally reports the real engine/servo state instead of “unavailable”.
+- Cmd/Ctrl+Shift+A (“Search Tabs” in the native menu) opens the command palette
+  instead of doing nothing.
+- Bumped to 2.1.1 so the fixed build is distinguishable from 2.1.0.
+
 ## v2.1.0 — English-first, faster feedback, visible failures
 
 - **English is the primary UI language now.** `DEFAULT_SETTINGS.language` is
