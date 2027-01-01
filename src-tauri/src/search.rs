@@ -342,9 +342,9 @@ mod tests {
 
     #[test]
     fn parses_a_result_page() {
-        let html = r#"<div class="result"><a rel="nofollow" class="result__a"
+        let html = r##"<div class="result"><a rel="nofollow" class="result__a"
             href="//duckduckgo.com/l/?uddg=https%3A%2F%2Frust-lang.org%2F">Rust &amp; friends</a>
-            <a class="result__snippet" href="#">A <b>language</b> empowering everyone.</a></div>"#;
+            <a class="result__snippet" href="#">A <b>language</b> empowering everyone.</a></div>"##;
         let hits = parse_generic(html, "DuckDuckGo", "duckduckgo.com");
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].title, "Rust & friends");
