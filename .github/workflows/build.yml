@@ -67,10 +67,21 @@ jobs:
             echo "::warning title=cargo-tail::$line"
           done
 
+      # Plain CLI build: the log is captured and surfaced as check-run
+      # annotations, which stay readable even when the raw log API is flaky.
       - name: Build SeeBrowser (Tauri)
-        uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          npm run tauri build > /tmp/tauri-build.log 2>&1
+          status=$?
+          echo "build exit: $status"
+          head -30 /tmp/tauri-build.log | while IFS= read -r line; do
+            [ -n "$line" ] && echo "::notice title=tauri-head::$line"
+          done
+          tail -30 /tmp/tauri-build.log | while IFS= read -r line; do
+            [ -n "$line" ] && echo "::error title=tauri-tail::$line"
+          done
+          exit $status
 
       - name: Upload installers
         uses: actions/upload-artifact@v4
