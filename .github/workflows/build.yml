@@ -54,6 +54,7 @@ jobs:
       # Plain CLI build: the log is captured and surfaced as check-run
       # annotations, which stay readable even when the raw log API is flaky.
       - name: Build SeeBrowser (Tauri)
+        shell: bash
         run: |
           set +e
           df -h / | tail -1
