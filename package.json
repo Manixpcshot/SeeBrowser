@@ -1,7 +1,7 @@
 {
   "name": "seebrowser",
   "private": true,
-  "version": "2.2.1",
+  "version": "2.2.2",
   "description": "SeeBrowser — a calm, beautiful, open-source web browser built with Rust + Tauri, wired to Google Search.",
   "type": "module",
   "scripts": {

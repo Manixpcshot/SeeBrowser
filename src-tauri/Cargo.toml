@@ -1,6 +1,6 @@
 [package]
 name = "seebrowser"
-version = "2.2.1"
+version = "2.2.2"
 description = "SeeBrowser — a calm, beautifully designed, open-source web browser built with Rust (Tauri), wired to Google Search, with a pluggable Servo / Chromium-WebView engine."
 authors = ["SeeBrowser contributors"]
 license = "MIT"

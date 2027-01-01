@@ -1,5 +1,23 @@
 # Changelog
 
+## v2.2.2 — the deadlock that hid every page
+
+- **Root cause of "nothing ever loads".** `tab_create` was a *synchronous*
+  Tauri command calling `Window::add_child`, which blocks until the UI thread
+  runs it — so it waited on the thread it was blocking. Tauri documents this on
+  `WebviewBuilder::new` (tauri-apps/wry#583): webviews must be created from
+  `async` commands. Every `tab_*` command is now async.
+- Same class of freeze fixed in the title bar: `is_maximized()` /
+  `is_fullscreen()` / `is_devtools_open()` are blocking runtime getters, so
+  *maximize*, *full screen* and *F12* deadlocked too. All async now.
+- Frontend: `createTab` has a 10 s timeout, so a stall becomes the visible
+  recovery card instead of an endless spinner; the view is re-laid-out right
+  after creation (a freshly shown child webview can keep a blank surface).
+- New `docs/COMPARISON.md`: how Chromium/Firefox/WebKit shells and the Tauri
+  multiwebview example open a page, versus SeeBrowser, with the pitfall
+  checklist that produced this fix.
+- Version 2.2.2.
+
 ## v2.2.1 — search that always answers
 
 - **Quick results (`see://results`).** When Google's page will not render, the

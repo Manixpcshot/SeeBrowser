@@ -14,6 +14,24 @@ import type { Bounds, Tab } from "../lib/types";
 import { layersOpen } from "./layers";
 
 const created = new Set<string>();
+/** How long to wait for the native view before showing the failure card. */
+const CREATE_TIMEOUT_MS = 10000;
+
+function withTimeout<T>(work: Promise<T>, ms: number, what: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error(`${what} timed out after ${ms} ms`)), ms);
+    work.then(
+      (value) => {
+        window.clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        window.clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
 const creating = new Set<string>();
 /** Last values pushed to the native side, so we never repeat a no-op IPC call. */
 const lastVisible = new Map<string, boolean>();
@@ -108,7 +126,11 @@ async function sync(): Promise<void> {
       let attempt = 0;
       for (;;) {
         try {
-          await host.createTab(active.id, urlAtCreation, contentBounds(), tabOptions(active));
+          await withTimeout(
+            host.createTab(active.id, urlAtCreation, contentBounds(), tabOptions(active)),
+            CREATE_TIMEOUT_MS,
+            "creating the page view",
+          );
           break;
         } catch (error) {
           attempt += 1;
@@ -119,6 +141,17 @@ async function sync(): Promise<void> {
       active.error = undefined;
       created.add(active.id);
       active.created = true;
+      // A freshly shown child webview can keep a stale (blank) surface until it
+      // is re-laid-out; nudge it once on the next tick and once after the first
+      // paint so the page area is never left empty on Windows/macOS.
+      window.setTimeout(() => {
+        lastBounds.delete(active.id);
+        schedule();
+      }, 0);
+      window.setTimeout(() => {
+        lastBounds.delete(active.id);
+        schedule();
+      }, 250);
       if (active.url !== urlAtCreation) await host.navigate(active.id, active.url).catch(() => {});
       const settings = store.settings;
       if (settings.forceDarkWebsites) {

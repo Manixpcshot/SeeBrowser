@@ -155,10 +155,17 @@ fn get(app: &AppHandle, label: &str) -> Result<Webview, String> {
 
 /* ------------------------------ tab create ------------------------------ */
 
+/// Creates the native page view for a tab.
+///
+/// **This command must stay `async`.** `Window::add_child` blocks until the
+/// main thread has built the webview, so calling it from a *synchronous*
+/// command (which runs on the UI thread) deadlocks and the page view never
+/// appears — the exact bug documented on `WebviewBuilder::new` and in
+/// <https://github.com/tauri-apps/wry/issues/583>. Async commands are executed
+/// on Tauri's runtime threads, so the main thread is free to do the work.
 #[tauri::command]
-pub fn tab_create(
+pub async fn tab_create(
     app: AppHandle,
-    window: Window,
     label: String,
     url: String,
     bounds: Bounds,
@@ -267,6 +274,12 @@ pub fn tab_create(
         }
     }
 
+    // Resolve the window here (rather than taking `window: Window` as an
+    // argument) so the whole command stays `Send` for the async runtime.
+    let window = app
+        .get_window("main")
+        .ok_or_else(|| "main window is not available".to_string())?;
+
     let webview = window
         .add_child(
             builder,
@@ -282,41 +295,45 @@ pub fn tab_create(
 }
 
 /* --------------------------- tab operations --------------------------- */
+// All page operations are `async` on purpose: they talk to the native webview
+// through the runtime message loop. A synchronous command already runs on that
+// loop, so any blocking getter (`is_devtools_open`, `is_maximized`, …) or
+// `add_child` would deadlock the whole UI — see tauri-apps/wry#583.
 
 #[tauri::command]
-pub fn tab_navigate(app: AppHandle, label: String, url: String) -> Result<(), String> {
+pub async fn tab_navigate(app: AppHandle, label: String, url: String) -> Result<(), String> {
     get(&app, &label)?.navigate(parse_url(&url)?).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn tab_go_back(app: AppHandle, label: String) -> Result<(), String> {
+pub async fn tab_go_back(app: AppHandle, label: String) -> Result<(), String> {
     get(&app, &label)?.eval("history.back()").map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn tab_go_forward(app: AppHandle, label: String) -> Result<(), String> {
+pub async fn tab_go_forward(app: AppHandle, label: String) -> Result<(), String> {
     get(&app, &label)?.eval("history.forward()").map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn tab_reload(app: AppHandle, label: String) -> Result<(), String> {
+pub async fn tab_reload(app: AppHandle, label: String) -> Result<(), String> {
     get(&app, &label)?.eval("location.reload()").map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn tab_stop(app: AppHandle, label: String) -> Result<(), String> {
+pub async fn tab_stop(app: AppHandle, label: String) -> Result<(), String> {
     get(&app, &label)?.eval("window.stop()").map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn tab_set_bounds(app: AppHandle, label: String, bounds: Bounds) -> Result<(), String> {
+pub async fn tab_set_bounds(app: AppHandle, label: String, bounds: Bounds) -> Result<(), String> {
     let wv = get(&app, &label)?;
     wv.set_position(LogicalPosition::new(bounds.x, bounds.y)).map_err(|e| e.to_string())?;
     wv.set_size(LogicalSize::new(bounds.width.max(1.0), bounds.height.max(1.0))).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn tab_set_visible(app: AppHandle, label: String, visible: bool) -> Result<(), String> {
+pub async fn tab_set_visible(app: AppHandle, label: String, visible: bool) -> Result<(), String> {
     let wv = get(&app, &label)?;
     if visible {
         wv.show().map_err(|e| e.to_string())
@@ -326,12 +343,12 @@ pub fn tab_set_visible(app: AppHandle, label: String, visible: bool) -> Result<(
 }
 
 #[tauri::command]
-pub fn tab_set_zoom(app: AppHandle, label: String, zoom: f64) -> Result<(), String> {
+pub async fn tab_set_zoom(app: AppHandle, label: String, zoom: f64) -> Result<(), String> {
     get(&app, &label)?.set_zoom(zoom).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn tab_find(app: AppHandle, label: String, text: String, forward: bool) -> Result<(), String> {
+pub async fn tab_find(app: AppHandle, label: String, text: String, forward: bool) -> Result<(), String> {
     let q = serde_json::to_string(&text).unwrap();
     let js = format!("window.find({q}, false, {}, true)", if forward { "false" } else { "true" });
     get(&app, &label)?.eval(&js).map_err(|e| e.to_string())
@@ -339,7 +356,7 @@ pub fn tab_find(app: AppHandle, label: String, text: String, forward: bool) -> R
 
 /// Inject or remove a named <style> in the page (force-dark / custom CSS).
 #[tauri::command]
-pub fn tab_apply_style(app: AppHandle, label: String, tag: String, css: Option<String>) -> Result<(), String> {
+pub async fn tab_apply_style(app: AppHandle, label: String, tag: String, css: Option<String>) -> Result<(), String> {
     let tag_js = serde_json::to_string(&tag).unwrap();
     let css_js = serde_json::to_string(&css).unwrap();
     let js = format!(
@@ -354,7 +371,7 @@ pub fn tab_apply_style(app: AppHandle, label: String, tag: String, css: Option<S
 }
 
 #[tauri::command]
-pub fn tab_devtools(app: AppHandle, label: String) -> Result<(), String> {
+pub async fn tab_devtools(app: AppHandle, label: String) -> Result<(), String> {
     let wv = get(&app, &label)?;
     if wv.is_devtools_open() {
         wv.close_devtools();
@@ -365,12 +382,12 @@ pub fn tab_devtools(app: AppHandle, label: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn tab_print(app: AppHandle, label: String) -> Result<(), String> {
+pub async fn tab_print(app: AppHandle, label: String) -> Result<(), String> {
     get(&app, &label)?.eval("window.print()").map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn tab_close(app: AppHandle, label: String) -> Result<(), String> {
+pub async fn tab_close(app: AppHandle, label: String) -> Result<(), String> {
     app.state::<TabManager>().forget(&label);
     if let Some(wv) = app.get_webview(&label) {
         wv.close().map_err(|e| e.to_string())?;
@@ -399,13 +416,24 @@ pub fn tab_close(app: AppHandle, label: String) -> Result<(), String> {
 // title-bar buttons always work regardless of capability/permission
 // configuration — commands are invoked from our own chrome UI only.
 
-#[tauri::command]
-pub fn window_minimize(window: Window) -> Result<(), String> {
-    window.minimize().map_err(|e| e.to_string())
+// NOTE: `is_maximized()` / `is_fullscreen()` are *blocking* runtime getters
+// (`window_getter!` waits on a channel answered by the event loop), so these
+// commands must be async exactly like `tab_create` — otherwise the title-bar
+// buttons freeze the UI. Async commands run on Tauri's runtime threads.
+
+fn main_window(app: &AppHandle) -> Result<Window, String> {
+    app.get_window("main")
+        .ok_or_else(|| "main window is not available".to_string())
 }
 
 #[tauri::command]
-pub fn window_toggle_maximize(window: Window) -> Result<(), String> {
+pub async fn window_minimize(app: AppHandle) -> Result<(), String> {
+    main_window(&app)?.minimize().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn window_toggle_maximize(app: AppHandle) -> Result<(), String> {
+    let window = main_window(&app)?;
     if window.is_maximized().map_err(|e| e.to_string())? {
         window.unmaximize().map_err(|e| e.to_string())
     } else {
@@ -414,14 +442,15 @@ pub fn window_toggle_maximize(window: Window) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn window_close(window: Window) -> Result<(), String> {
-    window.close().map_err(|e| e.to_string())
+pub async fn window_close(app: AppHandle) -> Result<(), String> {
+    main_window(&app)?.close().map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn window_toggle_fullscreen(window: Window) -> Result<(), String> {
-    let fs = window.is_fullscreen().map_err(|e| e.to_string())?;
-    window.set_fullscreen(!fs).map_err(|e| e.to_string())
+pub async fn window_toggle_fullscreen(app: AppHandle) -> Result<(), String> {
+    let window = main_window(&app)?;
+    let fullscreen = window.is_fullscreen().map_err(|e| e.to_string())?;
+    window.set_fullscreen(!fullscreen).map_err(|e| e.to_string())
 }
 
 /* ------------------------------ misc ------------------------------ */

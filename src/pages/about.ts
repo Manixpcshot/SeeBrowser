@@ -9,7 +9,7 @@ import { loadTrace } from "../lib/state";
 import { isTauriHost } from "../lib/host";
 import { checkForUpdate, installUpdate, updateState } from "../lib/updater";
 
-const CURRENT_VERSION = "2.2.1";
+const CURRENT_VERSION = "2.2.2";
 const RELEASES_API = "https://api.github.com/repos/Manixpcshot/SeeBrowser/releases/latest";
 
 function compareVersions(a: string, b: string): number {
