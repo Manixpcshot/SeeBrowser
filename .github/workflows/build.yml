@@ -51,6 +51,22 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      # Fast feedback: a compile error becomes a readable annotation instead of
+      # an opaque "command failed" (the full log is not always reachable).
+      - name: Cargo check
+        if: matrix.platform == 'ubuntu-22.04'
+        continue-on-error: true
+        run: |
+          cd src-tauri
+          cargo check --message-format short 2>&1 | tee /tmp/cargo.log
+          echo "===== HEAD ====="
+          grep -E "^error" /tmp/cargo.log | head -25 | while IFS= read -r line; do
+            echo "::error title=rustc::$line"
+          done
+          tail -25 /tmp/cargo.log | while IFS= read -r line; do
+            echo "::warning title=cargo-tail::$line"
+          done
+
       - name: Build SeeBrowser (Tauri)
         uses: tauri-apps/tauri-action@v0
         env:
