@@ -15,7 +15,10 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 # "unstable" enables Tauri's multi-webview API (one native webview per tab).
-tauri = { version = "2", features = ["unstable", "devtools"] }
+# Pinned to one minor on purpose: the Tauri CLI refuses to build when the
+# `tauri` crate and the `@tauri-apps/api` npm package are on different
+# major.minor releases (see docs/BUILD.md → Version pairing).
+tauri = { version = "~2.13", features = ["unstable", "devtools"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 open = "5"

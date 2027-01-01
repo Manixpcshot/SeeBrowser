@@ -80,6 +80,20 @@ GitHub Release with the installers. Every push also runs
 run page. The website (`website/`) deploys to GitHub Pages via
 `.github/workflows/pages.yml` and automatically links the latest release.
 
+## Version pairing
+
+The Tauri CLI aborts the build when the `tauri` **crate** and the
+`@tauri-apps/api` **npm package** resolve to different major.minor versions
+("Found version mismatched Tauri packages"). Both are therefore pinned to the
+same minor:
+
+| side | pin |
+| --- | --- |
+| `src-tauri/Cargo.toml` | `tauri = "~2.13"` (caret would allow 2.14 → break) |
+| `package.json` | `@tauri-apps/api: "~2.13.0"`, `@tauri-apps/cli: "^2.13.1"` |
+
+When bumping Tauri, bump **both** in the same commit.
+
 ## Auto-update
 
 SeeBrowser ships the signed-update pipeline of Tauri 2 (`tauri-plugin-updater` +
