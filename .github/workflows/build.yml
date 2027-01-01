@@ -51,36 +51,21 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      # Fast feedback: a compile error becomes a readable annotation instead of
-      # an opaque "command failed" (the full log is not always reachable).
-      - name: Cargo check
-        if: matrix.platform == 'ubuntu-22.04'
-        continue-on-error: true
-        run: |
-          cd src-tauri
-          cargo check --message-format short 2>&1 | tee /tmp/cargo.log
-          echo "===== HEAD ====="
-          grep -E "^error" /tmp/cargo.log | head -25 | while IFS= read -r line; do
-            echo "::error title=rustc::$line"
-          done
-          tail -25 /tmp/cargo.log | while IFS= read -r line; do
-            echo "::warning title=cargo-tail::$line"
-          done
-
       # Plain CLI build: the log is captured and surfaced as check-run
       # annotations, which stay readable even when the raw log API is flaky.
       - name: Build SeeBrowser (Tauri)
         run: |
           set +e
+          df -h / | tail -1
           npm run tauri build > /tmp/tauri-build.log 2>&1
           status=$?
           echo "build exit: $status"
-          head -30 /tmp/tauri-build.log | while IFS= read -r line; do
-            [ -n "$line" ] && echo "::notice title=tauri-head::$line"
+          grep -nE "error(\[[A-Za-z0-9]+\])?:|panicked|Killed|signal:|No space left|undefined reference" /tmp/tauri-build.log \
+            | head -25 | while IFS= read -r line; do echo "::error title=tauri::$line"; done
+          tail -12 /tmp/tauri-build.log | while IFS= read -r line; do
+            [ -n "$line" ] && echo "::warning title=tauri-tail::$line"
           done
-          tail -30 /tmp/tauri-build.log | while IFS= read -r line; do
-            [ -n "$line" ] && echo "::error title=tauri-tail::$line"
-          done
+          du -sh src-tauri/target 2>/dev/null; df -h / | tail -1
           exit $status
 
       - name: Upload installers
