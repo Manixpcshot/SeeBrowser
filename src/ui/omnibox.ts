@@ -7,12 +7,12 @@ import { t, i18n } from "../lib/i18n";
 import { googleGlyph, remoteSuggestions } from "../lib/search";
 import { ENGINE_ORDER, SEARCH_ENGINES, store } from "../lib/store";
 import { activate, activeTab, navigate, openTab, state, zoomStep } from "../lib/state";
-import { copyText, escapeHtml, hostOf, isInternal, isSecure, looksLikeUrl, prettyUrl } from "../lib/util";
+import { copyText, escapeHtml, hostOf, isInternal, isSecure, looksLikeUrl, prettyUrl, resultsUrl } from "../lib/util";
 import { openMenu } from "./menus";
 import { Popover } from "./popover";
 import { toast } from "./toast";
 
-type SuggestionKind = "search" | "url" | "suggest" | "tab" | "bookmark" | "history";
+type SuggestionKind = "search" | "quick" | "url" | "suggest" | "tab" | "bookmark" | "history";
 
 interface Suggestion {
   kind: SuggestionKind;
@@ -208,11 +208,13 @@ async function refreshSuggestions(): Promise<void> {
   const asUrl = looksLikeUrl(query);
 
   const head: Suggestion[] = query
-    ? [
-        asUrl
-          ? { kind: "url", label: query, sub: t("openInNewTabHint"), value: query }
-          : { kind: "search", label: query, sub: t("searchIn", { engine: engine.name }), value: query },
-      ]
+    ? asUrl
+      ? [{ kind: "url", label: query, sub: t("openInNewTabHint"), value: query }]
+      : [
+          { kind: "search", label: query, sub: t("searchIn", { engine: engine.name }), value: query },
+          // Always one keystroke away when the web engine cannot render.
+          { kind: "quick", label: t("quickResults"), sub: `${t("quickResultsHint")} · ${query}`, value: query },
+        ]
     : [];
 
   items = [...head, ...localSuggestions(query)].slice(0, MAX_ITEMS);
@@ -228,6 +230,7 @@ async function refreshSuggestions(): Promise<void> {
 
   const base: Suggestion[] = [
     { kind: "search", label: query, sub: t("searchIn", { engine: engine.name }), value: query },
+    { kind: "quick", label: t("quickResults"), sub: t("quickResultsHint"), value: query },
     ...remote
       .filter((text) => text.toLowerCase() !== query.toLowerCase())
       .slice(0, MAX_ITEMS - 2)
@@ -254,6 +257,8 @@ function directSuggestion(raw: string): Suggestion {
 
 function iconFor(kind: SuggestionKind): string {
   switch (kind) {
+    case "quick":
+      return icon("sparkles", "sm");
     case "search":
     case "suggest":
       return googleGlyph();
@@ -284,7 +289,7 @@ function render(): void {
         <span class="pop-main">
           <span class="pop-label">${highlight(item.label, input.value)}</span>
           <span class="pop-sub">${escapeHtml(
-            item.kind === "search" || item.kind === "suggest" ? item.sub : prettyUrl(item.value),
+            item.kind === "search" || item.kind === "suggest" || item.kind === "quick" ? item.sub : prettyUrl(item.value),
           )}</span>
         </span>
         ${index === 0 ? '<kbd class="pop-hint">↵</kbd>' : ""}
@@ -293,6 +298,8 @@ function render(): void {
       .join("")}
     <div class="pop-foot">
       <span>${escapeHtml(t("openInNewTabHint"))}</span><kbd>Alt</kbd><kbd>↵</kbd>
+      <span class="pop-foot-sep">·</span>
+      <span>${escapeHtml(t("quickResults"))}</span><kbd>↓</kbd><kbd>↵</kbd>
       <span class="spacer"></span>
       <span>${escapeHtml(engine.name)}</span>
     </div>`;
@@ -316,6 +323,17 @@ function pick(item: Suggestion | undefined, newTab = false): void {
 
   if (item.kind === "tab" && item.tabId) {
     activate(item.tabId);
+    return;
+  }
+
+  if (item.kind === "quick") {
+    const url = resultsUrl(item.value);
+    if (newTab) openTab(url);
+    else {
+      const current = activeTab();
+      if (current) navigate(current, url);
+      else openTab(url);
+    }
     return;
   }
 

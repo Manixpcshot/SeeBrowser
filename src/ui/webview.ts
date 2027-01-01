@@ -8,8 +8,8 @@ import { t } from "../lib/i18n";
 import { favicon } from "../lib/dom";
 import { host } from "../lib/host";
 import { FORCE_DARK_CSS, store } from "../lib/store";
-import { activeTab, state, tabOptions } from "../lib/state";
-import { escapeHtml, prettyUrl } from "../lib/util";
+import { activeTab, navigate, retryTab, state, tabOptions } from "../lib/state";
+import { escapeHtml, prettyUrl, queryOfUrl, resultsUrl, searchUrlQuery } from "../lib/util";
 import type { Bounds, Tab } from "../lib/types";
 import { layersOpen } from "./layers";
 
@@ -138,14 +138,17 @@ async function sync(): Promise<void> {
     }
   }
 
-  // 3. visibility + bounds
+  // 3. visibility + bounds. A stalled (blank) view is hidden so the recovery
+  //    card underneath is actually visible.
   const overlay = layersOpen();
-  for (const id of created) setVisible(id, id === active.id && !overlay);
+  const stalled = !!active.stalled && !active.error && created.has(active.id);
+  for (const id of created) setVisible(id, id === active.id && !overlay && !stalled);
   if (created.has(active.id)) setBounds(active.id, contentBounds());
 
   // 4. a calm placeholder while a native view is missing or covered by a layer
   const pending = !created.has(active.id);
   if (pending && !active.error) renderGhost(active, "loading");
+  else if (stalled) renderGhost(active, "stalled");
   else if (!pending) renderGhost(overlay ? active : null, "overlay");
   else renderGhost(null);
 }
@@ -163,18 +166,47 @@ function setBounds(id: string, bounds: Bounds): void {
   void host.setBounds(id, bounds).catch(() => {});
 }
 
-function renderGhost(tab: Tab | null, mode: "loading" | "overlay" = "overlay"): void {
+function renderGhost(tab: Tab | null, mode: "loading" | "overlay" | "stalled" = "overlay"): void {
   if (!ghost) return;
   if (!tab) {
     ghost.classList.add("is-hidden");
     return;
   }
   const loading = mode === "loading";
+  const stalled = mode === "stalled";
+  const query = searchUrlQuery(tab.url) ?? queryOfUrl(tab.url) ?? "";
+
   ghost.innerHTML = `
+    ${stalled ? `<div class="ghost-card">` : ""}
     ${favicon(tab.url, tab.title, "ghost-fav")}
     <div class="ghost-title">${escapeHtml(tab.title || tab.url)}</div>
     <div class="ghost-url">${escapeHtml(prettyUrl(tab.url))}</div>
-    ${loading ? `<div class="ghost-bar" role="progressbar" aria-label="${escapeHtml(t("loading"))}"><span></span></div>` : ""}`;
+    ${
+      stalled
+        ? `<p class="ghost-text">${escapeHtml(t("stalledText"))}</p>
+          <div class="ghost-actions">
+            ${query ? `<button class="btn primary sm" id="ghost-quick">${escapeHtml(t("showQuickResults"))}</button>` : ""}
+            <button class="btn ghost sm" id="ghost-retry">${escapeHtml(t("retry"))}</button>
+            <button class="btn ghost sm" id="ghost-external">${escapeHtml(t("openInSystemBrowser"))}</button>
+          </div>`
+        : ""
+    }
+    ${loading ? `<div class="ghost-bar" role="progressbar" aria-label="${escapeHtml(t("loading"))}"><span></span></div>` : ""}
+    ${stalled ? `</div>` : ""}`;
   ghost.classList.toggle("is-loading", loading);
+  ghost.classList.toggle("is-stalled", stalled);
   ghost.classList.remove("is-hidden");
+
+  if (stalled) {
+    ghost.querySelector("#ghost-quick")?.addEventListener("click", () => {
+      navigate(tab, resultsUrl(query));
+    });
+    ghost.querySelector("#ghost-retry")?.addEventListener("click", () => {
+      retryTab(tab);
+      schedule();
+    });
+    ghost.querySelector("#ghost-external")?.addEventListener("click", () => {
+      void host.openExternal(tab.url).catch(() => {});
+    });
+  }
 }

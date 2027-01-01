@@ -46,7 +46,8 @@ export type InternalPage =
   | "bookmarks"
   | "downloads"
   | "about"
-  | "shortcuts";
+  | "shortcuts"
+  | "results";
 
 export interface Tab {
   id: string;
@@ -66,6 +67,8 @@ export interface Tab {
   blocked: number;
   /** Set when the native view for this tab could not be created. */
   error?: string;
+  /** The page never finished loading (blank window) — offer quick results. */
+  stalled?: boolean;
   /** demo mode only: the current address of the embedded frame */
   depth?: number;
 }
@@ -142,4 +145,12 @@ export interface EngineInfo {
   os: string;
   arch: string;
   portable: boolean;
+}
+
+/** One hit from the in-app (Rust-side) search back end. */
+export interface SearchHit {
+  title: string;
+  url: string;
+  snippet: string;
+  source: string;
 }

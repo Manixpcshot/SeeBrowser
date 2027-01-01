@@ -6,7 +6,7 @@ import { i18n, t } from "../lib/i18n";
 import { googleGlyph, remoteSuggestions } from "../lib/search";
 import { SEARCH_ENGINES, store } from "../lib/store";
 import { navigate, openTab } from "../lib/state";
-import { escapeHtml, greetingKey, hostOf, normalizeUrl, prettyUrl, relativeTime } from "../lib/util";
+import { escapeHtml, greetingKey, hostOf, normalizeUrl, prettyUrl, relativeTime, resultsUrl } from "../lib/util";
 import type { Tab } from "../lib/types";
 import { openModal } from "../ui/modal";
 
@@ -41,7 +41,11 @@ export function renderNewTab(root: HTMLElement, tab: Tab): void {
           ${googleGlyph()}
           <input id="nt-input" type="text" spellcheck="false" autocomplete="off"
             placeholder="${escapeHtml(t("searchGoogle"))}" aria-label="${escapeHtml(t("searchGoogle"))}" />
-          <button type="button" class="nt-lucky" id="nt-lucky">${icon("sparkles", "xs")}<span>${escapeHtml(
+          <button type="button" class="nt-lucky" id="nt-quick" title="${escapeHtml(t("quickResultsHint"))}">${icon(
+            "sparkles",
+            "xs",
+          )}<span>${escapeHtml(t("quickResults"))}</span></button>
+          <button type="button" class="nt-lucky" id="nt-lucky">${icon("external", "xs")}<span>${escapeHtml(
             t("feelingLucky"),
           )}</span></button>
         </form>
@@ -139,6 +143,12 @@ export function renderNewTab(root: HTMLElement, tab: Tab): void {
   form?.addEventListener("submit", (event) => {
     event.preventDefault();
     go(input?.value ?? "");
+  });
+
+  root.querySelector("#nt-quick")?.addEventListener("click", () => {
+    const query = (input?.value ?? "").trim();
+    if (!query) return input?.focus();
+    navigate(tab, resultsUrl(query));
   });
 
   root.querySelector("#nt-lucky")?.addEventListener("click", () => {

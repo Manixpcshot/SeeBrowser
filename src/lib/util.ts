@@ -28,6 +28,16 @@ export function isInternal(url: string): boolean {
   return url.startsWith(INTERNAL_SCHEME);
 }
 
+/** In-app quick-results page for a query. */
+export const resultsUrl = (query: string): string => `see://results?q=${encodeURIComponent(query.trim())}`;
+
+/** The `q=` value of an internal url (`see://results?q=rust` → `rust`). */
+export function queryOfUrl(url: string): string {
+  const index = url.indexOf("?");
+  if (index < 0) return "";
+  return new URLSearchParams(url.slice(index + 1)).get("q") ?? "";
+}
+
 /** `see://settings/appearance` → `settings` */
 export function internalPageOf(url: string): string {
   return url.replace(INTERNAL_SCHEME, "").split(/[/?#]/)[0] || "newtab";

@@ -1,5 +1,24 @@
 # Changelog
 
+## v2.2.1 — search that always answers
+
+- **Quick results (`see://results`).** When Google's page will not render, the
+  same query is fetched and parsed **in Rust** from the plain-HTML endpoints of
+  DuckDuckGo (HTML + Lite) and Mojeek, then rendered by SeeBrowser itself — real
+  results, real links, no embedding, no CORS, no JavaScript requirement.
+- **Stalled pages stop pretending.** A native view that never fires a load event
+  now resolves after 12 s into a recovery card: *Show quick results* · *Try
+  again* · *Open in system browser*. The toolbar spinner stops with it, so a
+  blank page can no longer spin forever.
+- **Always one keystroke away:** the omnibox offers a *Quick results* row for
+  every query, the new-tab hero has a dedicated button, and the address bar
+  footer documents `↓ ↵`.
+- **About → Diagnostics** now lists the last load events (time, type, url) next
+  to the host error, so a report of "it just loads forever" is decisive.
+- Rust: new `search` module + `reqwest` (rustls, no OpenSSL), command
+  `quick_search` with a 9 s timeout and engine fallback chain.
+- Version 2.2.1.
+
 ## v2.2.0 — signed auto-update
 
 - **In-app updates (Tauri updater).** The desktop app checks

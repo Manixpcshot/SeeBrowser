@@ -5,7 +5,7 @@
 // them. When the very same UI runs in a normal browser ("web demo"), tabs fall
 // back to iframes and storage to localStorage, so the design and flows stay
 // testable — and the app can be shown online.
-import type { Bounds, EngineInfo, TabEvent, TabOptions } from "./types";
+import type { Bounds, EngineInfo, SearchHit, TabEvent, TabOptions } from "./types";
 import { hostOf, searchUrlQuery } from "./util";
 import { wallMarkup } from "../ui/wall";
 import { icon } from "./dom";
@@ -32,6 +32,8 @@ export interface BrowserHost {
   writeStore(data: Record<string, unknown>): Promise<void>;
   openExternal(target: string): Promise<void>;
   engineInfo(): Promise<EngineInfo>;
+  /** Plain-HTML search from Rust (desktop) / JSONP fallback (demo). */
+  quickSearch(query: string, engine?: string, lang?: string): Promise<SearchHit[]>;
   windowAction(action: "minimize" | "maximize" | "close" | "fullscreen"): Promise<void>;
 }
 
@@ -105,6 +107,9 @@ class TauriHost implements BrowserHost {
   }
   openExternal(target: string) {
     return this.call<void>("open_external", { target });
+  }
+  quickSearch(query: string, engine?: string, lang?: string) {
+    return this.call<SearchHit[]>("quick_search", { query, engine, lang });
   }
   engineInfo() {
     return this.call<EngineInfo>("engine_info");
@@ -309,6 +314,60 @@ class DemoHost implements BrowserHost {
 
   async openExternal(target: string): Promise<void> {
     window.open(target, "_blank", "noopener,noreferrer");
+  }
+
+  /**
+   * Browser demo: DuckDuckGo's Instant Answer API is JSONP-capable, so the
+   * same "quick results" page works without Rust (fewer hits, still real).
+   */
+  quickSearch(query: string, _engine?: string, lang?: string): Promise<SearchHit[]> {
+    return new Promise((resolve, reject) => {
+      const cb = `__ddg_${Math.random().toString(36).slice(2)}`;
+      const win = window as unknown as Record<string, unknown>;
+      const script = document.createElement("script");
+      let done = false;
+      const finish = (fn: () => void) => {
+        if (done) return;
+        done = true;
+        window.clearTimeout(timer);
+        script.remove();
+        delete win[cb];
+        fn();
+      };
+      const timer = window.setTimeout(() => finish(() => reject(new Error("timeout"))), 4500);
+      win[cb] = (data: {
+        AbstractText?: string;
+        AbstractURL?: string;
+        Heading?: string;
+        RelatedTopics?: { Text?: string; FirstURL?: string; Topics?: { Text?: string; FirstURL?: string }[] }[];
+      }) => {
+        const hits: SearchHit[] = [];
+        if (data.AbstractText && data.AbstractURL) {
+          hits.push({
+            title: data.Heading || data.AbstractURL,
+            url: data.AbstractURL,
+            snippet: data.AbstractText,
+            source: "DuckDuckGo",
+          });
+        }
+        const topics = (data.RelatedTopics ?? []).flatMap((item) => (item.Topics ? item.Topics : [item]));
+        for (const topic of topics) {
+          if (hits.length >= 15) break;
+          if (!topic.FirstURL || !topic.Text) continue;
+          const [head, ...rest] = topic.Text.split(" - ");
+          hits.push({
+            title: head,
+            url: topic.FirstURL,
+            snippet: rest.join(" - "),
+            source: "DuckDuckGo",
+          });
+        }
+        finish(() => (hits.length ? resolve(hits) : reject(new Error("no-results"))));
+      };
+      script.src = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1&t=seebrowser&callback=${cb}&kl=${lang ?? "en"}-${lang === "fa" ? "fa" : "us"}`;
+      script.onerror = () => finish(() => reject(new Error("network")));
+      document.head.appendChild(script);
+    });
   }
 
   async engineInfo(): Promise<EngineInfo> {

@@ -926,3 +926,34 @@ html.sidebar-hidden .page-ghost {
 .update-chip[hidden] {
   display: none;
 }
+
+/* recovery card shown in place of a page that never finished loading */
+.page-ghost.is-stalled {
+  padding: 40px 28px;
+  gap: 6px;
+}
+.page-ghost .ghost-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  max-inline-size: 520px;
+}
+.page-ghost .ghost-text {
+  margin: 6px 0 2px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--fg-2);
+}
+.page-ghost .ghost-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 6px;
+}
+.pop-foot-sep {
+  opacity: 0.4;
+  margin-inline: 4px;
+}

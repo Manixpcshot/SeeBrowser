@@ -5,10 +5,11 @@ import { t } from "../lib/i18n";
 import { escapeHtml } from "../lib/util";
 import { openTab } from "../lib/state";
 import { hostDiagnostics } from "../ui/webview";
+import { loadTrace } from "../lib/state";
 import { isTauriHost } from "../lib/host";
 import { checkForUpdate, installUpdate, updateState } from "../lib/updater";
 
-const CURRENT_VERSION = "2.2.0";
+const CURRENT_VERSION = "2.2.1";
 const RELEASES_API = "https://api.github.com/repos/Manixpcshot/SeeBrowser/releases/latest";
 
 function compareVersions(a: string, b: string): number {
@@ -97,6 +98,16 @@ export async function renderAbout(root: HTMLElement): Promise<void> {
       <div class="kv"><span class="k">${escapeHtml(t("lastError"))}</span><span class="v">${escapeHtml(
         diag.lastError || t("none"),
       )}</span></div>
+      <div class="kv"><span class="k">${escapeHtml(t("loadTrace"))}</span><span class="v">
+        <pre class="diag-trace" dir="ltr">${escapeHtml(
+          loadTrace.length
+            ? loadTrace
+                .slice(-8)
+                .map((entry) => `${new Date(entry.at).toLocaleTimeString()}  ${entry.type.padEnd(14)} ${entry.url}`.trim())
+                .join("\n")
+            : t("none"),
+        )}</pre>
+      </span></div>
     </div>
 
     <div class="set-card" id="about-updates">

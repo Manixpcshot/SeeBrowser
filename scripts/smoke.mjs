@@ -256,11 +256,20 @@ for (const [page, selector] of [
   ["see://about", ".about-mark"],
   ["see://shortcuts", ".pg-title"],
   ["see://newtab", ".nt-search"],
+  ["see://results?q=rust", ".res-page"],
 ]) {
   type("#omni-input", page);
   key(document.querySelector("#omni-input"), "Enter");
   check(`${page} renders`, await until(() => !!document.querySelector(selector)));
 }
+
+// --- quick results (graceful even without network in jsdom) ----------------
+type("#omni-input", "see://results?q=rust");
+key(document.querySelector("#omni-input"), "Enter");
+check(
+  "quick results page paints a skeleton immediately",
+  await until(() => !!document.querySelector(".res-page .list-row.is-skel, .res-page .res-row, .res-page .empty")),
+);
 
 // --- overlays -------------------------------------------------------------
 document.dispatchEvent(new window.CustomEvent("see:toggle-sidebar"));

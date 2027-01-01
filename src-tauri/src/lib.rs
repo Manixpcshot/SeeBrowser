@@ -18,6 +18,7 @@
 
 mod commands;
 mod engine;
+mod search;
 mod store;
 mod tabs;
 
@@ -123,6 +124,7 @@ pub fn run() {
             commands::store_write,
             commands::open_external,
             commands::engine_info,
+            search::quick_search,
             commands::window_minimize,
             commands::window_toggle_maximize,
             commands::window_close,

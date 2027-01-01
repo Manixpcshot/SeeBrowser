@@ -23,6 +23,9 @@ export const state = {
   closed: [] as { url: string; pinned: boolean; isPrivate: boolean; spaceId: string }[],
 };
 
+/** Last page-load events (newest last) — shown on see://about → Diagnostics. */
+export const loadTrace: { at: number; type: string; url: string }[] = [];
+
 export const engineUrl = (query: string): string => SEARCH_ENGINES[store.settings.searchEngine].url(query);
 export const resolveUrl = (raw: string): string => normalizeUrl(raw, engineUrl);
 
@@ -51,6 +54,8 @@ export function pageTitle(page: InternalPage): string {
       return t("about");
     case "shortcuts":
       return t("shortcuts");
+    case "results":
+      return t("resultsTitle");
     default:
       return t("newTabTitle");
   }
@@ -58,7 +63,7 @@ export function pageTitle(page: InternalPage): string {
 
 export function internalPageOfUrl(url: string): InternalPage {
   const page = internalPageOf(url);
-  const known: InternalPage[] = ["newtab", "settings", "history", "bookmarks", "downloads", "about", "shortcuts"];
+  const known: InternalPage[] = ["newtab", "settings", "history", "bookmarks", "downloads", "about", "shortcuts", "results"];
   return (known.includes(page as InternalPage) ? page : "newtab") as InternalPage;
 }
 
@@ -147,6 +152,7 @@ export function closeTab(id: string): void {
   const index = state.tabs.findIndex((tab) => tab.id === id);
   if (index < 0) return;
   const [tab] = state.tabs.splice(index, 1);
+  clearStall(id);
   state.closed.push({ url: tab.url, pinned: tab.pinned, isPrivate: tab.isPrivate, spaceId: tab.spaceId });
   if (state.closed.length > 25) state.closed.shift();
 
@@ -256,6 +262,44 @@ export function activateIndex(position: number): void {
 
 /* ----------------------------- navigation ----------------------------- */
 
+/**
+ * A native page view can stay blank forever (blocked TLS, a hanging request, a
+ * renderer that never paints). After `STALL_MS` without a `finished` event we
+ * stop pretending to load and offer quick results instead.
+ */
+const STALL_MS = 12000;
+const stallTimers = new Map<string, number>();
+
+export function clearStall(id: string): void {
+  const timer = stallTimers.get(id);
+  if (timer) window.clearTimeout(timer);
+  stallTimers.delete(id);
+}
+
+export function armStall(tab: Tab): void {
+  clearStall(tab.id);
+  const timer = window.setTimeout(() => {
+    stallTimers.delete(tab.id);
+    if (!tab.loading || tab.error) return;
+    tab.loading = false;
+    tab.stalled = true;
+    bus.emit("tab", tab.id);
+    if (tab.id === state.activeId) bus.emit("active", undefined);
+  }, STALL_MS);
+  stallTimers.set(tab.id, timer);
+}
+
+/** Called by the "Try again" action on a stalled tab. */
+export function retryTab(tab: Tab): void {
+  tab.stalled = false;
+  tab.error = undefined;
+  tab.loading = true;
+  bus.emit("tab", tab.id);
+  armStall(tab);
+  if (tab.kind === "web" && tab.created) host.reload(tab.id).catch(() => {});
+  else if (tab.id === state.activeId) bus.emit("active", undefined);
+}
+
 export function navigate(tab: Tab | undefined, raw: string): void {
   if (!tab) return;
   const url = resolveUrl(raw);
@@ -268,8 +312,10 @@ export function navigate(tab: Tab | undefined, raw: string): void {
     tab.page = page;
     tab.title = pageTitle(page);
     tab.loading = false;
+    tab.stalled = false;
     tab.canBack = false;
     tab.canFwd = false;
+    clearStall(tab.id);
     bus.emit("tab", tab.id);
     if (tab.id === state.activeId) bus.emit("active", undefined);
     saveSession();
@@ -282,7 +328,9 @@ export function navigate(tab: Tab | undefined, raw: string): void {
   // Show the search phrase (not the raw google.com URL) while the page loads.
   tab.title = searchUrlQuery(url) ?? (prettyUrl(url) || url);
   tab.loading = true;
+  tab.stalled = false;
   tab.blocked = 0;
+  armStall(tab);
   if (!tab.isPrivate) store.addHistory(url, tab.title);
 
   if (wasInternal) {
@@ -326,6 +374,8 @@ export function reloadTab(tab = activeTab()): void {
     return;
   }
   tab.loading = true;
+  tab.stalled = false;
+  armStall(tab);
   bus.emit("tab", tab.id);
   if (tab.created) host.reload(tab.id).catch(() => {});
 }
@@ -405,11 +455,15 @@ export function handleHostEvent(event: TabEvent, onShortcut: (id: string) => voi
   if (!tab) return;
 
   if (event.url && event.url !== "about:blank") tab.url = event.url;
+  loadTrace.push({ at: Date.now(), type: event.type, url: event.url ?? "" });
+  if (loadTrace.length > 12) loadTrace.shift();
   switch (event.type) {
     case "navigate":
       if (event.canGoBack !== undefined) tab.canBack = event.canGoBack;
       if (event.canGoForward !== undefined) tab.canFwd = event.canGoForward;
       tab.loading = true;
+      tab.stalled = false;
+      armStall(tab);
       if (!tab.isPrivate && event.url && event.url.startsWith("http")) store.addHistory(event.url, tab.title);
       break;
     case "title":
@@ -417,9 +471,12 @@ export function handleHostEvent(event: TabEvent, onShortcut: (id: string) => voi
       break;
     case "loading":
       tab.loading = true;
+      tab.stalled = false;
       break;
     case "finished":
       tab.loading = false;
+      tab.stalled = false;
+      clearStall(tab.id);
       break;
     case "blocked":
       tab.blocked += 1;
